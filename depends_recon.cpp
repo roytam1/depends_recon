@@ -164,6 +164,7 @@ protected:
 	virtual BOOL OnInitDialog();
 	virtual void OnOK();
 	void RefreshList();
+	BOOL OpenSelectedItem();
 	afx_msg void OnUp();
 	afx_msg void OnDblClkList();
 	DECLARE_MESSAGE_MAP()
@@ -243,44 +244,43 @@ void COpenFileDlg::OnUp()
 	RefreshList();
 }
 
-void COpenFileDlg::OnDblClkList()
+BOOL COpenFileDlg::OpenSelectedItem()
 {
 	CListBox* pList = (CListBox*)GetDlgItem(IDC_OPEN_LIST);
 	if (!pList)
-		return;
+		return FALSE;
 	int nSel = pList->GetCurSel();
 	if (nSel == LB_ERR)
-		return;
+		return FALSE;
 	char szItem[1024];
 	pList->GetText(nSel, szItem);
 	if (!szItem[0])
-		return;
+		return FALSE;
+	char szDir[1024];
+	if (!GetCurrentDirectoryA(sizeof(szDir), szDir))
+		return FALSE;
+	if (szDir[0] && szDir[strlen(szDir)-1] != '\\')
+		strcat(szDir, "\\");
+	char szFull[4096];
+	strcpy(szFull, szDir);
+	strcat(szFull, szItem);
 	int nLen = strlen(szItem);
 	if (szItem[nLen-1] == '\\')
 	{
-		char szDir[1024];
-		if (GetCurrentDirectoryA(sizeof(szDir), szDir))
-		{
-			if (szDir[0] && szDir[strlen(szDir)-1] != '\\')
-				strcat(szDir, "\\");
-			strcat(szDir, szItem);
-			SetCurrentDirectoryA(szDir);
-			RefreshList();
-			::SetDlgItemTextA(m_hWnd, IDC_OPEN_NAME, "");
-		}
+		if (!SetCurrentDirectoryA(szFull))
+			return FALSE;
+		RefreshList();
+		::SetDlgItemTextA(m_hWnd, IDC_OPEN_NAME, "");
+		return TRUE;
 	}
-	else
-	{
-		char szDir[1024];
-		if (GetCurrentDirectoryA(sizeof(szDir), szDir))
-		{
-			if (szDir[0] && szDir[strlen(szDir)-1] != '\\')
-				strcat(szDir, "\\");
-			strcat(szDir, szItem);
-			::SetDlgItemTextA(m_hWnd, IDC_OPEN_NAME, szDir);
-			OnOK();
-		}
-	}
+	::SetDlgItemTextA(m_hWnd, IDC_OPEN_NAME, szFull);
+	OnOK();
+	return TRUE;
+}
+
+void COpenFileDlg::OnDblClkList()
+{
+	OpenSelectedItem();
 }
 
 void COpenFileDlg::OnOK()
@@ -288,7 +288,10 @@ void COpenFileDlg::OnOK()
 	char szName[1024];
 	::GetDlgItemTextA(m_hWnd, IDC_OPEN_NAME, szName, sizeof(szName));
 	if (!szName[0])
+	{
+		OpenSelectedItem();
 		return;
+	}
 	char szFull[4096];
 	if (szName[0] == '\\' || szName[1] == ':')
 	{
