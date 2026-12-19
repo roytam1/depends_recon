@@ -336,28 +336,37 @@ static DWORD GetCommDlgErrorFallback()
 	return 1;
 }
 
-static BOOL GetOpenFileNameCompat(HWND hwndOwner, char* pszFileName, DWORD nMaxFile)
+BOOL GetOpenFileNameCompat(HWND hwndOwner, char* pszFileName,
+	DWORD nMaxFile, LPCSTR pszFilter, LPCSTR pszDefExt)
 {
+	// Avoid the system common file dialog on Windows NT 3.50, where it may
+	// fail to appear, and use the built-in dialog instead.  Newer systems
+	// get the native common dialog.
+	DWORD dwVersion = GetVersion();
+	if ((dwVersion & 0xFF) < 4)
+	{
+		COpenFileDlg dlg(CWnd::FromHandle(hwndOwner));
+		if (dlg.DoModal() == IDOK)
+		{
+			strncpy(pszFileName, (LPCSTR)dlg.m_strFileName, nMaxFile - 1);
+			pszFileName[nMaxFile - 1] = 0;
+			return TRUE;
+		}
+		return FALSE;
+	}
+
 	OPENFILENAMEA ofn;
 	memset(&ofn, 0, sizeof(ofn));
 	ofn.lStructSize = sizeof(ofn);
 	ofn.hwndOwner = hwndOwner;
 	ofn.hInstance = AfxGetInstanceHandle();
-	ofn.lpstrFilter =
-		"Binaries (exe,dll,sys,drv,ocx,cpl,scr,com)\0"
-		"*.exe;*.dll;*.sys;*.drv;*.ocx;*.cpl;*.scr;*.com\0"
-		"All Files (*.*)\0*.*\0";
+	ofn.lpstrFilter = pszFilter;
 	ofn.nFilterIndex = 1;
 	ofn.lpstrFile = pszFileName;
 	ofn.nMaxFile = nMaxFile;
-	ofn.lpstrDefExt = "exe";
-	ofn.Flags = OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_FILEMUSTEXIST;
-	// Only use the Explorer-style dialog where it is actually supported;
-	// NT 3.50 reports major version 3 and needs the classic dialog.
-	DWORD dwVersion = GetVersion();
-	if ((dwVersion & 0xFF) >= 4)
-		ofn.Flags |= OFN_EXPLORER;
-	pszFileName[0] = 0;
+	ofn.lpstrDefExt = pszDefExt;
+	ofn.Flags = OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT |
+		OFN_FILEMUSTEXIST | OFN_EXPLORER;
 	if (GetOpenFileNameA(&ofn))
 		return TRUE;
 	if (GetCommDlgErrorFallback() == 0)
@@ -365,7 +374,7 @@ static BOOL GetOpenFileNameCompat(HWND hwndOwner, char* pszFileName, DWORD nMaxF
 
 	// The system common dialog failed to initialize.  Fall back to the
 	// simple built-in dialog so the command still does something useful.
-	COpenFileDlg dlg;
+	COpenFileDlg dlg(CWnd::FromHandle(hwndOwner));
 	if (dlg.DoModal() == IDOK)
 	{
 		strncpy(pszFileName, (LPCSTR)dlg.m_strFileName, nMaxFile - 1);
@@ -377,29 +386,44 @@ static BOOL GetOpenFileNameCompat(HWND hwndOwner, char* pszFileName, DWORD nMaxF
 
 void CenterWindowSafe(CWnd* pWnd, BOOL bShow)
 {
-	if (!pWnd || !pWnd->GetSafeHwnd())
+	if (!pWnd)
 		return;
-	CRect rc;
-	pWnd->GetWindowRect(&rc);
-	int cxScreen = GetSystemMetrics(SM_CXSCREEN);
-	int cyScreen = GetSystemMetrics(SM_CYSCREEN);
-	int x = (cxScreen - rc.Width()) / 2;
-	int y = (cyScreen - rc.Height()) / 2;
+	HWND hWnd = pWnd->GetSafeHwnd();
+	if (!hWnd)
+		return;
+	RECT rc;
+	if (!::GetWindowRect(hWnd, &rc))
+		return;
+	int cxScreen = ::GetSystemMetrics(SM_CXSCREEN);
+	int cyScreen = ::GetSystemMetrics(SM_CYSCREEN);
+	int x = (cxScreen - (rc.right - rc.left)) / 2;
+	int y = (cyScreen - (rc.bottom - rc.top)) / 2;
 	if (x < 0)
 		x = 0;
 	if (y < 0)
 		y = 0;
-	pWnd->SetWindowPos(NULL, x, y, 0, 0,
-		SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+	UINT nFlags = SWP_NOSIZE | SWP_NOACTIVATE;
 	if (bShow)
-		pWnd->ShowWindow(SW_SHOW);
+		nFlags |= SWP_SHOWWINDOW;
+	::SetWindowPos(hWnd, HWND_TOP, x, y, 0, 0, nFlags);
+	if (bShow)
+	{
+		::ShowWindow(hWnd, SW_SHOW);
+		::SetForegroundWindow(hWnd);
+		::UpdateWindow(hWnd);
+	}
 }
 
 void CDependsApp::OnFileOpen()
 {
 	CHAR szFileName[4096];
+	szFileName[0] = 0;
 	if (GetOpenFileNameCompat(m_pMainWnd ? m_pMainWnd->GetSafeHwnd() : NULL,
-		szFileName, sizeof(szFileName)))
+		szFileName, sizeof(szFileName),
+		"Binaries (exe,dll,sys,drv,ocx,cpl,scr,com)\0"
+		"*.exe;*.dll;*.sys;*.drv;*.ocx;*.cpl;*.scr;*.com\0"
+		"All Files (*.*)\0*.*\0",
+		"exe"))
 	{
 		AfxGetApp()->OpenDocumentFile(szFileName);
 	}

@@ -53,8 +53,13 @@ extern CDependsApp theApp;
 extern CMainFrame* g_pMainFrame;
 
 // Centers a dialog without relying on SystemParametersInfo(SPI_GETWORKAREA),
-// which is not available on Windows NT 3.50 and leaves the rectangle
-// uninitialized in MFC's CWnd::CenterWindow.
+// whose result is not reliable on Windows NT 3.50 and can leave MFC's
+// CWnd::CenterWindow with an uninitialized work-area rectangle.
 extern void CenterWindowSafe(CWnd* pWnd, BOOL bShow = TRUE);
+
+// Displays an Open dialog, using the built-in fallback on Windows NT 3.50
+// and the system common dialog on newer versions.
+extern BOOL GetOpenFileNameCompat(HWND hwndOwner, char* pszFileName,
+	DWORD nMaxFile, LPCSTR pszFilter, LPCSTR pszDefExt);
 
 /////////////////////////////////////////////////////////////////////////////

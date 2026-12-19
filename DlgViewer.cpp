@@ -90,16 +90,11 @@ BOOL CDlgViewer::ViewFile(LPCSTR lpszFileName)
 
 void CDlgViewer::OnBrowse()
 {
-	char szFile[261];
-	CFileDialog dlg(TRUE);
+	char szFile[1024];
 	GetDlgItemText(IDC_VIEWER_COMMAND, szFile, sizeof(szFile));
-	dlg.m_ofn.Flags |= OFN_HIDEREADONLY | OFN_FILEMUSTEXIST;
-	dlg.m_ofn.lpstrFilter =
-		"Executable (*.exe)\0*.exe\0All Files (*.*)\0*.*\0";
-	dlg.m_ofn.nFilterIndex = 1;
-	dlg.m_ofn.lpstrFile = szFile;
-	dlg.m_ofn.nMaxFile = sizeof(szFile);
-	dlg.m_ofn.lpstrDefExt = "exe";
-	if (dlg.DoModal() == IDOK)
+	if (GetOpenFileNameCompat(GetSafeHwnd(), szFile, sizeof(szFile),
+		"Executable (*.exe)\0*.exe\0All Files (*.*)\0*.*\0", "exe"))
+	{
 		SetDlgItemText(IDC_VIEWER_COMMAND, szFile);
+	}
 }
