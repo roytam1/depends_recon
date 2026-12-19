@@ -65,6 +65,7 @@ CLEAN :
 	-@erase "$(INTDIR)\ListViewFunction.obj"
 	-@erase "$(INTDIR)\ListViewModules.obj"
 	-@erase "$(INTDIR)\TreeViewModules.obj"
+	-@erase "$(INTDIR)\DynApi.obj"
 	-@erase "$(INTDIR)\MainFrm.obj"
 	-@erase "$(INTDIR)\StdAfx.obj"
 	-@erase "$(OUTDIR)\depends_recon.exe"
@@ -111,7 +112,9 @@ LINK32_OBJS= \
 	"$(INTDIR)\ListViewModules.obj" \
 	"$(INTDIR)\MainFrm.obj" \
 	"$(INTDIR)\StdAfx.obj" \
-	"$(INTDIR)\TreeViewModules.obj"
+	"$(INTDIR)\TreeViewModules.obj" \
+	"$(INTDIR)\DynApi.obj" \
+	"support\DynImp.obj"
 
 "$(OUTDIR)\depends_recon.exe" : "$(OUTDIR)" $(DEF_FILE) $(LINK32_OBJS)
     $(LINK32) @<<
@@ -146,6 +149,7 @@ CLEAN :
 	-@erase "$(INTDIR)\ListViewFunction.obj"
 	-@erase "$(INTDIR)\ListViewModules.obj"
 	-@erase "$(INTDIR)\TreeViewModules.obj"
+	-@erase "$(INTDIR)\DynApi.obj"
 	-@erase "$(INTDIR)\MainFrm.obj"
 	-@erase "$(INTDIR)\StdAfx.obj"
 	-@erase "$(INTDIR)\vc40.idb"
@@ -197,7 +201,9 @@ LINK32_OBJS= \
 	"$(INTDIR)\ListViewModules.obj" \
 	"$(INTDIR)\MainFrm.obj" \
 	"$(INTDIR)\StdAfx.obj" \
-	"$(INTDIR)\TreeViewModules.obj"
+	"$(INTDIR)\TreeViewModules.obj" \
+	"$(INTDIR)\DynApi.obj" \
+	"support\DynImp.obj"
 
 "$(OUTDIR)\depends_recon.exe" : "$(OUTDIR)" $(DEF_FILE) $(LINK32_OBJS)
     $(LINK32) @<<
@@ -432,6 +438,22 @@ DEP_CPP_TREEVIEWMODULES=\
 	
 
 "$(INTDIR)\TreeViewModules.obj" : $(SOURCE) $(DEP_CPP_TREEVIEWMODULES) "$(INTDIR)"\
+ "$(INTDIR)\depends_recon.pch"
+
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\DynApi.cpp
+DEP_CPP_DYNAPI=\
+	".\depends_recon.h"\
+	".\DynApi.h"\
+	".\StdAfx.h"\
+	
+
+
+"$(INTDIR)\DynApi.obj" : $(SOURCE) $(DEP_CPP_DYNAPI) "$(INTDIR)"\
  "$(INTDIR)\depends_recon.pch"
 
 
