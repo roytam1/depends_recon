@@ -10,6 +10,7 @@
 #include "DlgViewer.h"
 #include "DlgAbout.h"
 #include "TreeViewModules.h"
+#include <commdlg.h>
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -148,23 +149,240 @@ int CDependsApp::ExitInstance()
 	return CWinApp::ExitInstance();
 }
 
-void CDependsApp::OnFileOpen()
-{
-	CHAR szFileName[4096];
-	szFileName[0] = 0;
+/////////////////////////////////////////////////////////////////////////////
+// COpenFileDlg : fallback file-open dialog used when the system common
+// dialog cannot be displayed (for example on Windows NT 3.50).
 
-	CFileDialog dlg(TRUE);
-	dlg.m_ofn.Flags |= OFN_HIDEREADONLY | OFN_FILEMUSTEXIST;
-	dlg.m_ofn.lpstrFilter =
+class COpenFileDlg : public CDialog
+{
+public:
+	CString m_strFileName;
+	COpenFileDlg(CWnd* pParent = NULL);
+	enum { IDD = IDD_OPENFILE };
+
+protected:
+	virtual BOOL OnInitDialog();
+	virtual void OnOK();
+	void RefreshList();
+	afx_msg void OnUp();
+	afx_msg void OnDblClkList();
+	DECLARE_MESSAGE_MAP()
+};
+
+COpenFileDlg::COpenFileDlg(CWnd* pParent)
+	: CDialog(COpenFileDlg::IDD, pParent)
+{
+}
+
+BEGIN_MESSAGE_MAP(COpenFileDlg, CDialog)
+	ON_BN_CLICKED(IDC_OPEN_UP, OnUp)
+	ON_LBN_DBLCLK(IDC_OPEN_LIST, OnDblClkList)
+END_MESSAGE_MAP()
+
+BOOL COpenFileDlg::OnInitDialog()
+{
+	CDialog::OnInitDialog();
+	CenterWindow();
+	RefreshList();
+	return TRUE;
+}
+
+void COpenFileDlg::RefreshList()
+{
+	char szDir[1024];
+	if (!GetCurrentDirectoryA(sizeof(szDir), szDir))
+		szDir[0] = 0;
+	::SetDlgItemTextA(m_hWnd, IDC_OPEN_PATH, szDir);
+	CListBox* pList = (CListBox*)GetDlgItem(IDC_OPEN_LIST);
+	if (!pList)
+		return;
+	pList->ResetContent();
+	char szPattern[1024 + 4];
+	strcpy(szPattern, szDir);
+	if (szPattern[0] && szPattern[strlen(szPattern)-1] != '\\')
+		strcat(szPattern, "\\");
+	strcat(szPattern, "*.*");
+	WIN32_FIND_DATAA fd;
+	HANDLE hFind = FindFirstFileA(szPattern, &fd);
+	if (hFind != INVALID_HANDLE_VALUE)
+	{
+		do
+		{
+			if (!strcmp(fd.cFileName, ".") || !strcmp(fd.cFileName, ".."))
+				continue;
+			char szItem[1024 + 2];
+			strcpy(szItem, fd.cFileName);
+			if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+				strcat(szItem, "\\");
+			pList->AddString(szItem);
+		} while (FindNextFileA(hFind, &fd));
+		FindClose(hFind);
+	}
+}
+
+void COpenFileDlg::OnUp()
+{
+	char szDir[1024];
+	if (!GetCurrentDirectoryA(sizeof(szDir), szDir))
+		return;
+	int nLen = strlen(szDir);
+	if (nLen > 3)
+	{
+		if (szDir[nLen-1] == '\\')
+			szDir[--nLen] = 0;
+		char* p = strrchr(szDir, '\\');
+		if (p)
+		{
+			if (p == szDir)
+				p[1] = 0;
+			else
+				p[1] = 0;
+		}
+	}
+	SetCurrentDirectoryA(szDir);
+	RefreshList();
+}
+
+void COpenFileDlg::OnDblClkList()
+{
+	CListBox* pList = (CListBox*)GetDlgItem(IDC_OPEN_LIST);
+	if (!pList)
+		return;
+	int nSel = pList->GetCurSel();
+	if (nSel == LB_ERR)
+		return;
+	char szItem[1024];
+	pList->GetText(nSel, szItem);
+	if (!szItem[0])
+		return;
+	int nLen = strlen(szItem);
+	if (szItem[nLen-1] == '\\')
+	{
+		char szDir[1024];
+		if (GetCurrentDirectoryA(sizeof(szDir), szDir))
+		{
+			if (szDir[0] && szDir[strlen(szDir)-1] != '\\')
+				strcat(szDir, "\\");
+			strcat(szDir, szItem);
+			SetCurrentDirectoryA(szDir);
+			RefreshList();
+			::SetDlgItemTextA(m_hWnd, IDC_OPEN_NAME, "");
+		}
+	}
+	else
+	{
+		char szDir[1024];
+		if (GetCurrentDirectoryA(sizeof(szDir), szDir))
+		{
+			if (szDir[0] && szDir[strlen(szDir)-1] != '\\')
+				strcat(szDir, "\\");
+			strcat(szDir, szItem);
+			::SetDlgItemTextA(m_hWnd, IDC_OPEN_NAME, szDir);
+			OnOK();
+		}
+	}
+}
+
+void COpenFileDlg::OnOK()
+{
+	char szName[1024];
+	::GetDlgItemTextA(m_hWnd, IDC_OPEN_NAME, szName, sizeof(szName));
+	if (!szName[0])
+		return;
+	char szFull[4096];
+	if (szName[0] == '\\' || szName[1] == ':')
+	{
+		strcpy(szFull, szName);
+	}
+	else
+	{
+		char szDir[1024];
+		if (!GetCurrentDirectoryA(sizeof(szDir), szDir))
+			szDir[0] = 0;
+		if (szDir[0] && szDir[strlen(szDir)-1] != '\\')
+			strcat(szDir, "\\");
+		strcpy(szFull, szDir);
+		strcat(szFull, szName);
+	}
+	DWORD dwAttr = GetFileAttributesA(szFull);
+	if (dwAttr == 0xFFFFFFFF)
+	{
+		MessageBox("File not found. Please verify the path and file name.",
+			"Open", MB_ICONEXCLAMATION);
+		return;
+	}
+	if (dwAttr & FILE_ATTRIBUTE_DIRECTORY)
+	{
+		SetCurrentDirectoryA(szFull);
+		RefreshList();
+		::SetDlgItemTextA(m_hWnd, IDC_OPEN_NAME, "");
+		return;
+	}
+	m_strFileName = szFull;
+	CDialog::OnOK();
+}
+
+typedef DWORD (WINAPI *PFN_CommDlgExtendedError)(void);
+
+static DWORD GetCommDlgErrorFallback()
+{
+	HMODULE hModule = GetModuleHandleA("comdlg32.dll");
+	if (!hModule)
+		return 1;
+	PFN_CommDlgExtendedError pfn =
+		(PFN_CommDlgExtendedError)GetProcAddress(hModule, "CommDlgExtendedError");
+	if (pfn)
+		return pfn();
+	return 1;
+}
+
+static BOOL GetOpenFileNameCompat(HWND hwndOwner, char* pszFileName, DWORD nMaxFile)
+{
+	OPENFILENAMEA ofn;
+	memset(&ofn, 0, sizeof(ofn));
+	ofn.lStructSize = sizeof(ofn);
+	ofn.hwndOwner = hwndOwner;
+	ofn.hInstance = AfxGetInstanceHandle();
+	ofn.lpstrFilter =
 		"Binaries (exe,dll,sys,drv,ocx,cpl,scr,com)\0"
 		"*.exe;*.dll;*.sys;*.drv;*.ocx;*.cpl;*.scr;*.com\0"
 		"All Files (*.*)\0*.*\0";
-	dlg.m_ofn.nFilterIndex = 1;
-	dlg.m_ofn.lpstrFile = szFileName;
-	dlg.m_ofn.nMaxFile = sizeof(szFileName);
-	dlg.m_ofn.lpstrDefExt = "exe";
+	ofn.nFilterIndex = 1;
+	ofn.lpstrFile = pszFileName;
+	ofn.nMaxFile = nMaxFile;
+	ofn.lpstrDefExt = "exe";
+	ofn.Flags = OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT | OFN_FILEMUSTEXIST;
+	// Only use the Explorer-style dialog where it is actually supported;
+	// NT 3.50 reports major version 3 and needs the classic dialog.
+	DWORD dwVersion = GetVersion();
+	if ((dwVersion & 0xFF) >= 4)
+		ofn.Flags |= OFN_EXPLORER;
+	pszFileName[0] = 0;
+	if (GetOpenFileNameA(&ofn))
+		return TRUE;
+	if (GetCommDlgErrorFallback() == 0)
+		return FALSE; // user canceled
+
+	// The system common dialog failed to initialize.  Fall back to the
+	// simple built-in dialog so the command still does something useful.
+	COpenFileDlg dlg;
 	if (dlg.DoModal() == IDOK)
+	{
+		strncpy(pszFileName, (LPCSTR)dlg.m_strFileName, nMaxFile - 1);
+		pszFileName[nMaxFile - 1] = 0;
+		return TRUE;
+	}
+	return FALSE;
+}
+
+void CDependsApp::OnFileOpen()
+{
+	CHAR szFileName[4096];
+	if (GetOpenFileNameCompat(m_pMainWnd ? m_pMainWnd->GetSafeHwnd() : NULL,
+		szFileName, sizeof(szFileName)))
+	{
 		AfxGetApp()->OpenDocumentFile(szFileName);
+	}
 }
 
 void CDependsApp::OnConfigureExternalViewer()

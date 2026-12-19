@@ -10,6 +10,7 @@
 #define IDB_STATES                      153
 #define IDD_VIEWER                      161
 #define IDD_ABOUTBOX                    162
+#define IDD_OPENFILE                    163
 
 #define IDC_VIEWER_BROWSE               1001
 #define IDC_VIEWER_COMMAND              1002
@@ -20,6 +21,10 @@
 #define IDC_DEVELOPER                   1017
 #define IDC_COPYRIGHT                   1008
 #define IDC_TIMESTAMP                   1009
+#define IDC_OPEN_PATH                   1100
+#define IDC_OPEN_LIST                   1101
+#define IDC_OPEN_NAME                   1102
+#define IDC_OPEN_UP                     1103
 
 #define ID_VIEW_FULLPATH                32781
 #define ID_VIEW_EXPAND_ALL              32782
@@ -33,8 +38,8 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_3D_CONTROLS                1
-#define _APS_NEXT_RESOURCE_VALUE        163
-#define _APS_NEXT_CONTROL_VALUE         1018
+#define _APS_NEXT_RESOURCE_VALUE        164
+#define _APS_NEXT_CONTROL_VALUE         1104
 #define _APS_NEXT_SYMED_VALUE           101
 #define _APS_NEXT_COMMAND_VALUE         32787
 #endif
