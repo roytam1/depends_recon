@@ -182,8 +182,8 @@ END_MESSAGE_MAP()
 BOOL COpenFileDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
-	CenterWindow();
 	RefreshList();
+	CenterWindowSafe(this, TRUE);
 	return TRUE;
 }
 
@@ -373,6 +373,26 @@ static BOOL GetOpenFileNameCompat(HWND hwndOwner, char* pszFileName, DWORD nMaxF
 		return TRUE;
 	}
 	return FALSE;
+}
+
+void CenterWindowSafe(CWnd* pWnd, BOOL bShow)
+{
+	if (!pWnd || !pWnd->GetSafeHwnd())
+		return;
+	CRect rc;
+	pWnd->GetWindowRect(&rc);
+	int cxScreen = GetSystemMetrics(SM_CXSCREEN);
+	int cyScreen = GetSystemMetrics(SM_CYSCREEN);
+	int x = (cxScreen - rc.Width()) / 2;
+	int y = (cyScreen - rc.Height()) / 2;
+	if (x < 0)
+		x = 0;
+	if (y < 0)
+		y = 0;
+	pWnd->SetWindowPos(NULL, x, y, 0, 0,
+		SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+	if (bShow)
+		pWnd->ShowWindow(SW_SHOW);
 }
 
 void CDependsApp::OnFileOpen()

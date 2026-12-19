@@ -35,6 +35,6 @@ BOOL CDlgAbout::OnInitDialog()
 	SetDlgItemText(IDC_DEVELOPER, "Steve P. Miller (stevemil@microsoft.com)");
 	SetDlgItemText(IDC_COPYRIGHT, "Copyright (C) 1996 Microsoft Corporation");
 	SetDlgItemText(IDC_TIMESTAMP, "Built on Aug 24 1997 at 03:25:04");
-	CenterWindow();
+	CenterWindowSafe(this, TRUE);
 	return TRUE;
 }

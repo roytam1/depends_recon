@@ -52,4 +52,9 @@ public:
 extern CDependsApp theApp;
 extern CMainFrame* g_pMainFrame;
 
+// Centers a dialog without relying on SystemParametersInfo(SPI_GETWORKAREA),
+// which is not available on Windows NT 3.50 and leaves the rectangle
+// uninitialized in MFC's CWnd::CenterWindow.
+extern void CenterWindowSafe(CWnd* pWnd, BOOL bShow = TRUE);
+
 /////////////////////////////////////////////////////////////////////////////

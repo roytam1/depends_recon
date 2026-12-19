@@ -57,7 +57,7 @@ END_MESSAGE_MAP()
 BOOL CDlgViewer::OnInitDialog()
 {
 	CDialog::OnInitDialog();
-	CenterWindow();
+	CenterWindowSafe(this, TRUE);
 	return TRUE;
 }
 
