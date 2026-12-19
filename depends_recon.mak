@@ -59,8 +59,12 @@ CLEAN :
 	-@erase "$(INTDIR)\depends_recon.obj"
 	-@erase "$(INTDIR)\depends_recon.pch"
 	-@erase "$(INTDIR)\depends_recon.res"
-	-@erase "$(INTDIR)\dependsDoc.obj"
-	-@erase "$(INTDIR)\dependsView.obj"
+	-@erase "$(INTDIR)\DlgAbout.obj"
+	-@erase "$(INTDIR)\DlgViewer.obj"
+	-@erase "$(INTDIR)\DocDepends.obj"
+	-@erase "$(INTDIR)\ListViewFunction.obj"
+	-@erase "$(INTDIR)\ListViewModules.obj"
+	-@erase "$(INTDIR)\TreeViewModules.obj"
 	-@erase "$(INTDIR)\MainFrm.obj"
 	-@erase "$(INTDIR)\StdAfx.obj"
 	-@erase "$(OUTDIR)\depends_recon.exe"
@@ -83,7 +87,7 @@ CPP_SBRS=.\.
 MTL_PROJ=/nologo /D "NDEBUG" /win32 
 # ADD BASE RSC /l 0xc04 /d "NDEBUG"
 # ADD RSC /l 0xc04 /d "NDEBUG"
-RSC_PROJ=/l 0xc04 /fo"$(INTDIR)/depends_recon.res" /d "NDEBUG" 
+RSC_PROJ=/l 0x409 /fo"$(INTDIR)/depends_recon.res" /d "NDEBUG" 
 BSC32=bscmake.exe
 # ADD BASE BSC32 /nologo
 # ADD BSC32 /nologo
@@ -95,15 +99,19 @@ LINK32=link.exe
 # ADD LINK32 /nologo /subsystem:windows /machine:I386
 LINK32_FLAGS=/nologo /subsystem:windows /incremental:no\
  /pdb:"$(OUTDIR)/depends_recon.pdb" /machine:I386\
- /out:"$(OUTDIR)/depends_recon.exe" 
+ /out:"$(OUTDIR)/depends_recon.exe" version.lib
 LINK32_OBJS= \
 	"$(INTDIR)\ChildFrm.obj" \
 	"$(INTDIR)\depends_recon.obj" \
 	"$(INTDIR)\depends_recon.res" \
-	"$(INTDIR)\dependsDoc.obj" \
-	"$(INTDIR)\dependsView.obj" \
+	"$(INTDIR)\DlgAbout.obj" \
+	"$(INTDIR)\DlgViewer.obj" \
+	"$(INTDIR)\DocDepends.obj" \
+	"$(INTDIR)\ListViewFunction.obj" \
+	"$(INTDIR)\ListViewModules.obj" \
 	"$(INTDIR)\MainFrm.obj" \
-	"$(INTDIR)\StdAfx.obj"
+	"$(INTDIR)\StdAfx.obj" \
+	"$(INTDIR)\TreeViewModules.obj"
 
 "$(OUTDIR)\depends_recon.exe" : "$(OUTDIR)" $(DEF_FILE) $(LINK32_OBJS)
     $(LINK32) @<<
@@ -132,8 +140,12 @@ CLEAN :
 	-@erase "$(INTDIR)\depends_recon.obj"
 	-@erase "$(INTDIR)\depends_recon.pch"
 	-@erase "$(INTDIR)\depends_recon.res"
-	-@erase "$(INTDIR)\dependsDoc.obj"
-	-@erase "$(INTDIR)\dependsView.obj"
+	-@erase "$(INTDIR)\DlgAbout.obj"
+	-@erase "$(INTDIR)\DlgViewer.obj"
+	-@erase "$(INTDIR)\DocDepends.obj"
+	-@erase "$(INTDIR)\ListViewFunction.obj"
+	-@erase "$(INTDIR)\ListViewModules.obj"
+	-@erase "$(INTDIR)\TreeViewModules.obj"
 	-@erase "$(INTDIR)\MainFrm.obj"
 	-@erase "$(INTDIR)\StdAfx.obj"
 	-@erase "$(INTDIR)\vc40.idb"
@@ -161,7 +173,7 @@ CPP_SBRS=.\.
 MTL_PROJ=/nologo /D "_DEBUG" /win32 
 # ADD BASE RSC /l 0xc04 /d "_DEBUG"
 # ADD RSC /l 0xc04 /d "_DEBUG"
-RSC_PROJ=/l 0xc04 /fo"$(INTDIR)/depends_recon.res" /d "_DEBUG" 
+RSC_PROJ=/l 0x409 /fo"$(INTDIR)/depends_recon.res" /d "_DEBUG" 
 BSC32=bscmake.exe
 # ADD BASE BSC32 /nologo
 # ADD BSC32 /nologo
@@ -173,15 +185,19 @@ LINK32=link.exe
 # ADD LINK32 /nologo /subsystem:windows /debug /machine:I386
 LINK32_FLAGS=/nologo /subsystem:windows /incremental:yes\
  /pdb:"$(OUTDIR)/depends_recon.pdb" /debug /machine:I386\
- /out:"$(OUTDIR)/depends_recon.exe" 
+ /out:"$(OUTDIR)/depends_recon.exe" version.lib
 LINK32_OBJS= \
 	"$(INTDIR)\ChildFrm.obj" \
 	"$(INTDIR)\depends_recon.obj" \
 	"$(INTDIR)\depends_recon.res" \
-	"$(INTDIR)\dependsDoc.obj" \
-	"$(INTDIR)\dependsView.obj" \
+	"$(INTDIR)\DlgAbout.obj" \
+	"$(INTDIR)\DlgViewer.obj" \
+	"$(INTDIR)\DocDepends.obj" \
+	"$(INTDIR)\ListViewFunction.obj" \
+	"$(INTDIR)\ListViewModules.obj" \
 	"$(INTDIR)\MainFrm.obj" \
-	"$(INTDIR)\StdAfx.obj"
+	"$(INTDIR)\StdAfx.obj" \
+	"$(INTDIR)\TreeViewModules.obj"
 
 "$(OUTDIR)\depends_recon.exe" : "$(OUTDIR)" $(DEF_FILE) $(LINK32_OBJS)
     $(LINK32) @<<
@@ -248,8 +264,10 @@ SOURCE=.\depends_recon.cpp
 DEP_CPP_DEPEN=\
 	".\ChildFrm.h"\
 	".\depends_recon.h"\
-	".\dependsDoc.h"\
-	".\dependsView.h"\
+	".\DocDepends.h"\
+	".\DlgViewer.h"\
+	".\DlgAbout.h"\
+	".\TreeViewModules.h"\
 	".\MainFrm.h"\
 	".\StdAfx.h"\
 	
@@ -334,14 +352,16 @@ DEP_CPP_CHILD=\
 ################################################################################
 # Begin Source File
 
-SOURCE=.\dependsDoc.cpp
-DEP_CPP_DEPEND=\
+################################################################################
+# Begin Source File
+
+SOURCE=.\DlgAbout.cpp
+DEP_CPP_DLGABOUT=\
 	".\depends_recon.h"\
-	".\dependsDoc.h"\
 	".\StdAfx.h"\
 	
 
-"$(INTDIR)\dependsDoc.obj" : $(SOURCE) $(DEP_CPP_DEPEND) "$(INTDIR)"\
+"$(INTDIR)\DlgAbout.obj" : $(SOURCE) $(DEP_CPP_DLGABOUT) "$(INTDIR)"\
  "$(INTDIR)\depends_recon.pch"
 
 
@@ -349,15 +369,13 @@ DEP_CPP_DEPEND=\
 ################################################################################
 # Begin Source File
 
-SOURCE=.\dependsView.cpp
-DEP_CPP_DEPENDS=\
+SOURCE=.\DlgViewer.cpp
+DEP_CPP_DLGVIEWER=\
 	".\depends_recon.h"\
-	".\dependsDoc.h"\
-	".\dependsView.h"\
 	".\StdAfx.h"\
 	
 
-"$(INTDIR)\dependsView.obj" : $(SOURCE) $(DEP_CPP_DEPENDS) "$(INTDIR)"\
+"$(INTDIR)\DlgViewer.obj" : $(SOURCE) $(DEP_CPP_DLGVIEWER) "$(INTDIR)"\
  "$(INTDIR)\depends_recon.pch"
 
 
@@ -365,6 +383,59 @@ DEP_CPP_DEPENDS=\
 ################################################################################
 # Begin Source File
 
+SOURCE=.\DocDepends.cpp
+DEP_CPP_DOCDEPENDS=\
+	".\depends_recon.h"\
+	".\StdAfx.h"\
+	
+
+"$(INTDIR)\DocDepends.obj" : $(SOURCE) $(DEP_CPP_DOCDEPENDS) "$(INTDIR)"\
+ "$(INTDIR)\depends_recon.pch"
+
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\ListViewFunction.cpp
+DEP_CPP_LISTVIEWFUNCTION=\
+	".\depends_recon.h"\
+	".\StdAfx.h"\
+	
+
+"$(INTDIR)\ListViewFunction.obj" : $(SOURCE) $(DEP_CPP_LISTVIEWFUNCTION) "$(INTDIR)"\
+ "$(INTDIR)\depends_recon.pch"
+
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\ListViewModules.cpp
+DEP_CPP_LISTVIEWMODULES=\
+	".\depends_recon.h"\
+	".\StdAfx.h"\
+	
+
+"$(INTDIR)\ListViewModules.obj" : $(SOURCE) $(DEP_CPP_LISTVIEWMODULES) "$(INTDIR)"\
+ "$(INTDIR)\depends_recon.pch"
+
+
+# End Source File
+################################################################################
+# Begin Source File
+
+SOURCE=.\TreeViewModules.cpp
+DEP_CPP_TREEVIEWMODULES=\
+	".\depends_recon.h"\
+	".\StdAfx.h"\
+	
+
+"$(INTDIR)\TreeViewModules.obj" : $(SOURCE) $(DEP_CPP_TREEVIEWMODULES) "$(INTDIR)"\
+ "$(INTDIR)\depends_recon.pch"
+
+
+# End Source File
 SOURCE=.\depends_recon.rc
 DEP_RSC_DEPENDS_=\
 	".\res\depends_recon.ico"\

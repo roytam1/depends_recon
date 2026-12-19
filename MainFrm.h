@@ -8,6 +8,9 @@ class CMainFrame : public CMDIFrameWnd
 public:
 	CMainFrame();
 
+	void ShowContextMenu(int nPos);
+	BOOL CopyToClipboard(LPCSTR lpszText);
+
 // Attributes
 public:
 
@@ -36,8 +39,6 @@ protected:  // control bar embedded members
 protected:
 	//{{AFX_MSG(CMainFrame)
 	afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
-		// NOTE - the ClassWizard will add and remove member functions here.
-		//    DO NOT EDIT what you see in these blocks of generated code!
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 };

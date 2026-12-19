@@ -7,7 +7,6 @@
 //
 // Generated from the TEXTINCLUDE 2 resource.
 //
-
 #include "afxres.h"
 
 /////////////////////////////////////////////////////////////////////////////
@@ -20,33 +19,32 @@
 // TEXTINCLUDE
 //
 
-1 TEXTINCLUDE DISCARDABLE 
+1 TEXTINCLUDE DISCARDABLE
 BEGIN
-	"resource.h\0"
+    "resource.h\0"
 END
 
-2 TEXTINCLUDE DISCARDABLE 
+2 TEXTINCLUDE DISCARDABLE
 BEGIN
-	"#include ""afxres.h""\r\n"
-	"\0"
+    "#include ""afxres.h""\r\n"
+    "\0"
 END
 
-3 TEXTINCLUDE DISCARDABLE 
+3 TEXTINCLUDE DISCARDABLE
 BEGIN
-    "#define _AFX_NO_SPLITTER_RESOURCES\r\n"
     "#define _AFX_NO_OLE_RESOURCES\r\n"
     "#define _AFX_NO_TRACKER_RESOURCES\r\n"
     "#define _AFX_NO_PROPERTY_RESOURCES\r\n"
-	"\r\n"
-	"#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)\r\n"
-	"#ifdef _WIN32\r\n"
-	"LANGUAGE 9, 1\r\n"
-	"#pragma code_page(1252)\r\n"
-	"#endif\r\n"
-	"#include ""res\\depends_recon.rc2""  // non-Microsoft Visual C++ edited resources\r\n"
-	"#include ""afxres.rc""  	// Standard components\r\n"
-	"#endif"
-	"\0"
+    "\r\n"
+    "#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)\r\n"
+    "#ifdef _WIN32\r\n"
+    "LANGUAGE 9, 1\r\n"
+    "#pragma code_page(1252)\r\n"
+    "#endif\r\n"
+    "#include ""res\\depends_recon.rc2""  // non-Microsoft Visual C++ edited resources\r\n"
+    "#include ""afxres.rc""  	// Standard components\r\n"
+    "#endif"
+    "\0"
 END
 
 #endif    // APSTUDIO_INVOKED
@@ -57,17 +55,8 @@ END
 // Icon
 //
 
-// Icon with lowest ID value placed first to ensure application icon
-// remains consistent on all systems.
 IDR_MAINFRAME           ICON    DISCARDABLE     "res\\depends_recon.ico"
-
-#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)
-#ifdef _WIN32
-LANGUAGE 9, 1
-#pragma code_page(1252)
-#endif
-IDR_DEPENDTYPE         ICON    DISCARDABLE     "res\\dependsDoc.ico"
-#endif
+IDR_DEPENDTYPE          ICON    DISCARDABLE     "res\\dependsDoc.ico"
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -75,6 +64,9 @@ IDR_DEPENDTYPE         ICON    DISCARDABLE     "res\\dependsDoc.ico"
 //
 
 IDR_MAINFRAME           BITMAP  MOVEABLE PURE   "res\\Toolbar.bmp"
+IDB_MODULES             BITMAP  DISCARDABLE     "res\\Modules.bmp"
+IDB_FUNCTIONS           BITMAP  DISCARDABLE     "res\\Functions.bmp"
+IDB_STATES              BITMAP  DISCARDABLE     "res\\States.bmp"
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -83,94 +75,132 @@ IDR_MAINFRAME           BITMAP  MOVEABLE PURE   "res\\Toolbar.bmp"
 
 IDR_MAINFRAME TOOLBAR DISCARDABLE  16, 15
 BEGIN
-    BUTTON      ID_FILE_NEW
     BUTTON      ID_FILE_OPEN
-    BUTTON      ID_FILE_SAVE
-	SEPARATOR
-    BUTTON      ID_EDIT_CUT
+    SEPARATOR
     BUTTON      ID_EDIT_COPY
-    BUTTON      ID_EDIT_PASTE
-	SEPARATOR
-    BUTTON      ID_FILE_PRINT
-    BUTTON      ID_APP_ABOUT
+    SEPARATOR
+    BUTTON      ID_VIEW_FULLPATH
+    SEPARATOR
+    BUTTON      ID_EXTERNAL_VIEWER
+    BUTTON      ID_PROPERTIES
+    SEPARATOR
+    BUTTON      ID_WINDOW_CASCADE
+    BUTTON      ID_WINDOW_TILE_HORZ
+    BUTTON      ID_WINDOW_TILE_VERT
+    SEPARATOR
+    BUTTON      ID_CONTEXT_HELP
 END
 
-
-
-
-#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)
-#ifdef _WIN32
-LANGUAGE 9, 1
-#pragma code_page(1252)
-#endif
 /////////////////////////////////////////////////////////////////////////////
 //
 // Menu
 //
 
-IDR_MAINFRAME MENU PRELOAD DISCARDABLE 
+IDR_MAINFRAME MENU PRELOAD DISCARDABLE
 BEGIN
-	POPUP "&File"
-	BEGIN
-		MENUITEM "&New\tCtrl+N",                ID_FILE_NEW
-		MENUITEM "&Open...\tCtrl+O",            ID_FILE_OPEN
-		MENUITEM SEPARATOR
-		MENUITEM "Recent File",                 ID_FILE_MRU_FILE1,GRAYED
-		MENUITEM SEPARATOR
-		MENUITEM "E&xit",                       ID_APP_EXIT
-	END
-	POPUP "&View"
-	BEGIN
-		MENUITEM "&Toolbar",                    ID_VIEW_TOOLBAR
-		MENUITEM "&Status Bar",                 ID_VIEW_STATUS_BAR
-	END
-	POPUP "&Help"
-	BEGIN
-		MENUITEM "&About depends_recon...",          ID_APP_ABOUT
-	END
-END
-IDR_DEPENDTYPE MENU PRELOAD DISCARDABLE 
-BEGIN
-	POPUP "&File"
-	BEGIN
-		MENUITEM "&New\tCtrl+N",                ID_FILE_NEW
-		MENUITEM "&Open...\tCtrl+O",            ID_FILE_OPEN
-		MENUITEM "&Close",                      ID_FILE_CLOSE
-		MENUITEM "&Save\tCtrl+S",               ID_FILE_SAVE
-		MENUITEM "Save &As...",                 ID_FILE_SAVE_AS
-		MENUITEM SEPARATOR
-		MENUITEM "Recent File",                 ID_FILE_MRU_FILE1,GRAYED
-		MENUITEM SEPARATOR
-		MENUITEM "E&xit",                       ID_APP_EXIT
-	END
-	POPUP "&Edit"
-	BEGIN
-		MENUITEM "&Undo\tCtrl+Z",               ID_EDIT_UNDO
-		MENUITEM SEPARATOR
-		MENUITEM "Cu&t\tCtrl+X",                ID_EDIT_CUT
-		MENUITEM "&Copy\tCtrl+C",               ID_EDIT_COPY
-		MENUITEM "&Paste\tCtrl+V",              ID_EDIT_PASTE
-	END
-	POPUP "&View"
-	BEGIN
-		MENUITEM "&Toolbar",                    ID_VIEW_TOOLBAR
-		MENUITEM "&Status Bar",                 ID_VIEW_STATUS_BAR
-	END
-	POPUP "&Window"
-	BEGIN
-		MENUITEM "&New Window",                 ID_WINDOW_NEW
-		MENUITEM "&Cascade",                    ID_WINDOW_CASCADE
-		MENUITEM "&Tile",                       ID_WINDOW_TILE_HORZ
-		MENUITEM "&Arrange Icons",              ID_WINDOW_ARRANGE
-	END
-	POPUP "&Help"
-	BEGIN
-		MENUITEM "&About depends_recon...",          ID_APP_ABOUT
-	END
+    POPUP "&File"
+    BEGIN
+        MENUITEM "&Open...\tCtrl+O",            ID_FILE_OPEN
+        MENUITEM SEPARATOR
+        MENUITEM "Recent File",                 ID_FILE_MRU_FILE1,GRAYED
+        MENUITEM SEPARATOR
+        MENUITEM "E&xit",                       ID_APP_EXIT
+    END
+    POPUP "&View"
+    BEGIN
+        MENUITEM "&Toolbar",                    ID_VIEW_TOOLBAR
+        MENUITEM "&Status Bar",                 ID_VIEW_STATUS_BAR
+        MENUITEM SEPARATOR
+        MENUITEM "&Configure External Viewer...", ID_VIEWER_CONFIGURE
+    END
+    POPUP "&Help"
+    BEGIN
+        MENUITEM "&Help Topics",                ID_HELP_FINDER
+        MENUITEM SEPARATOR
+        MENUITEM "&About Dependency Walker...", ID_APP_ABOUT
+    END
 END
 
+IDR_DEPENDTYPE MENU PRELOAD DISCARDABLE
+BEGIN
+    POPUP "&File"
+    BEGIN
+        MENUITEM "&Open...\tCtrl+O",            ID_FILE_OPEN
+        MENUITEM "&Close",                      ID_FILE_CLOSE
+        MENUITEM SEPARATOR
+        MENUITEM "Recent File",                 ID_FILE_MRU_FILE1,GRAYED
+        MENUITEM SEPARATOR
+        MENUITEM "E&xit",                       ID_APP_EXIT
+    END
+    POPUP "&Edit"
+    BEGIN
+        MENUITEM "&Copy\tCtrl+C",               ID_EDIT_COPY
+        MENUITEM "Select &All\tCtrl+A",         ID_EDIT_SELECT_ALL
+    END
+    POPUP "&View"
+    BEGIN
+        MENUITEM "&Toolbar",                    ID_VIEW_TOOLBAR
+        MENUITEM "&Status Bar",                 ID_VIEW_STATUS_BAR
+        MENUITEM SEPARATOR
+        MENUITEM "&View Full Path\tF9",         ID_VIEW_FULLPATH
+        MENUITEM "&Expand All",                 ID_VIEW_EXPAND_ALL
+        MENUITEM SEPARATOR
+        MENUITEM "Re&fresh\tF5",                ID_VIEW_REFRESH
+        MENUITEM SEPARATOR
+        MENUITEM "E&xternal Viewer\tEnter",     ID_EXTERNAL_VIEWER
+        MENUITEM "&Configure External Viewer...", ID_VIEWER_CONFIGURE
+        MENUITEM SEPARATOR
+        MENUITEM "P&roperties\tF10",            ID_PROPERTIES
+    END
+    POPUP "&Window"
+    BEGIN
+        MENUITEM "&Cascade",                    ID_WINDOW_CASCADE
+        MENUITEM "Tile &Horizontally",          ID_WINDOW_TILE_HORZ
+        MENUITEM "&Tile Vertically",            ID_WINDOW_TILE_VERT
+        MENUITEM "&Arrange Icons",              ID_WINDOW_ARRANGE
+    END
+    POPUP "&Help"
+    BEGIN
+        MENUITEM "&Help Topics",                ID_HELP_FINDER
+        MENUITEM SEPARATOR
+        MENUITEM "&About Dependency Walker...", ID_APP_ABOUT
+    END
+END
 
-
+IDR_POPUP_MENUS MENU PRELOAD DISCARDABLE
+BEGIN
+    POPUP "CTreeViewModules"
+    BEGIN
+        MENUITEM "&Copy Path\tCtrl+C",          ID_EDIT_COPY
+        MENUITEM SEPARATOR
+        MENUITEM "&Full Path",                  ID_VIEW_FULLPATH
+        MENUITEM "&Expand All",                 ID_VIEW_EXPAND_ALL
+        MENUITEM SEPARATOR
+        MENUITEM "E&xternal Viewer",            ID_EXTERNAL_VIEWER
+        MENUITEM SEPARATOR
+        MENUITEM "P&roperties",                 ID_PROPERTIES
+    END
+    POPUP "CListViewFunction"
+    BEGIN
+        MENUITEM "&Copy Functions\tCtrl+C",     ID_EDIT_COPY
+        MENUITEM "Select &All\tCtrl+A",         ID_EDIT_SELECT_ALL
+        MENUITEM SEPARATOR
+        MENUITEM "E&xternal Viewer",            ID_EXTERNAL_VIEWER
+        MENUITEM SEPARATOR
+        MENUITEM "P&roperties",                 ID_PROPERTIES
+    END
+    POPUP "CListViewModules"
+    BEGIN
+        MENUITEM "&Copy Paths\tCtrl+C",         ID_EDIT_COPY
+        MENUITEM "Select &All\tCtrl+A",         ID_EDIT_SELECT_ALL
+        MENUITEM SEPARATOR
+        MENUITEM "&View Full Path",             ID_VIEW_FULLPATH
+        MENUITEM SEPARATOR
+        MENUITEM "E&xternal Viewer",            ID_EXTERNAL_VIEWER
+        MENUITEM SEPARATOR
+        MENUITEM "P&roperties",                 ID_PROPERTIES
+    END
+END
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -179,51 +209,66 @@ END
 
 IDR_MAINFRAME ACCELERATORS PRELOAD MOVEABLE PURE
 BEGIN
-	"N",            ID_FILE_NEW,            VIRTKEY,CONTROL
-	"O",            ID_FILE_OPEN,           VIRTKEY,CONTROL
-	"S",            ID_FILE_SAVE,           VIRTKEY,CONTROL
-	"Z",            ID_EDIT_UNDO,           VIRTKEY,CONTROL
-	"X",            ID_EDIT_CUT,            VIRTKEY,CONTROL
-	"C",            ID_EDIT_COPY,           VIRTKEY,CONTROL
-	"V",            ID_EDIT_PASTE,          VIRTKEY,CONTROL
-	VK_BACK,        ID_EDIT_UNDO,           VIRTKEY,ALT
-	VK_DELETE,      ID_EDIT_CUT,            VIRTKEY,SHIFT
-	VK_INSERT,      ID_EDIT_COPY,           VIRTKEY,CONTROL
-	VK_INSERT,      ID_EDIT_PASTE,          VIRTKEY,SHIFT
-	VK_F6,          ID_NEXT_PANE,           VIRTKEY 
-	VK_F6,          ID_PREV_PANE,           VIRTKEY,SHIFT
+    "A",            ID_EDIT_SELECT_ALL,     VIRTKEY,CONTROL,NOINVERT
+    "C",            ID_EDIT_COPY,           VIRTKEY,CONTROL,NOINVERT
+    "O",            ID_FILE_OPEN,           VIRTKEY,CONTROL,NOINVERT
+    VK_F1,          ID_HELP,                VIRTKEY,NOINVERT
+    VK_F1,          ID_CONTEXT_HELP,        VIRTKEY,SHIFT,NOINVERT
+    VK_F10,         ID_PROPERTIES,          VIRTKEY,NOINVERT
+    VK_F5,          ID_VIEW_REFRESH,        VIRTKEY,NOINVERT
+    VK_F6,          ID_NEXT_PANE,           VIRTKEY,NOINVERT
+    VK_F6,          ID_PREV_PANE,           VIRTKEY,SHIFT,NOINVERT
+    VK_F9,          ID_VIEW_FULLPATH,       VIRTKEY,NOINVERT
+    VK_INSERT,      ID_EDIT_COPY,           VIRTKEY,CONTROL,NOINVERT
 END
-
-
-
 
 /////////////////////////////////////////////////////////////////////////////
 //
 // Dialog
 //
 
-IDD_ABOUTBOX DIALOG DISCARDABLE  0, 0, 217, 55
-CAPTION "About depends_recon"
+IDD_VIEWER DIALOGEX 0, 0, 270, 63
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-FONT 8, "MS Sans Serif"
+EXSTYLE WS_EX_CONTEXTHELP
+CAPTION "Configure External Viewer"
+FONT 8, "MS Shell Dlg"
 BEGIN
-	ICON            IDR_MAINFRAME,IDC_STATIC,11,17,20,20
-	LTEXT           "depends_recon Version 1.0",IDC_STATIC,40,10,119,8,
-                    SS_NOPREFIX
-	LTEXT           "Copyright \251 1926",IDC_STATIC,40,25,119,8
-	DEFPUSHBUTTON   "OK",IDOK,178,7,32,14,WS_GROUP
+    CONTROL         "Co&mmand",IDC_STATIC,"Static",0x50020000,7,7,196,8
+    CONTROL         "",IDC_VIEWER_COMMAND,"Edit",0x50810080,7,17,196,12
+    CONTROL         "&Arguments (use a %1 to represent the module path)",IDC_STATIC,"Static",0x50020000,7,33,196,8
+    CONTROL         "",IDC_VIEWER_ARGUMENTS,"Edit",0x50810080,7,43,196,12
+    CONTROL         "&OK",IDOK,"Button",0x50010001,212,7,50,14
+    CONTROL         "&Cancel",IDCANCEL,"Button",0x50010000,212,24,50,14
+    CONTROL         "&Browse...",IDC_VIEWER_BROWSE,"Button",0x50010000,212,41,50,14
 END
 
+IDD_ABOUTBOX DIALOGEX 34, 22, 200, 121
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_CONTEXTHELP
+CAPTION "About Dependency Walker"
+FONT 8, "MS Shell Dlg"
+BEGIN
+    CONTROL         "",IDC_STATIC,"Button",0x50000007,5,1,190,33
+    CONTROL         "Product Name String",IDC_PRODUCT_NAME,"Static",0x50020001,36,16,128,8
+    CONTROL         IDR_MAINFRAME,IDC_STATIC,"Static",0x50000003,11,10,18,20
+    CONTROL         IDR_MAINFRAME,IDC_STATIC,"Static",0x50000003,168,10,18,20
+    CONTROL         "",IDC_STATIC,"Button",0x50000107,5,34,190,65
+    CONTROL         "Full Product String",IDC_FULL_PRODUCT,"Static",0x50020001,7,42,186,8
+    CONTROL         "Version String",IDC_VERSION,"Static",0x50020001,7,53,186,8
+    CONTROL         "Developer String",IDC_DEVELOPER,"Static",0x50020001,7,64,186,8
+    CONTROL         "Copyright String",IDC_COPYRIGHT,"Static",0x50020001,7,75,186,8
+    CONTROL         "Time Stamp String",IDC_TIMESTAMP,"Static",0x50020001,7,86,186,8
+    CONTROL         "&OK",IDOK,"Button",0x50030001,5,103,190,14
+END
 
-#ifndef _MAC
 /////////////////////////////////////////////////////////////////////////////
 //
 // Version
 //
 
-VS_VERSION_INFO     VERSIONINFO
-  FILEVERSION       1,0,0,1
-  PRODUCTVERSION    1,0,0,1
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -234,136 +279,107 @@ VS_VERSION_INFO     VERSIONINFO
  FILETYPE 0x1L
  FILESUBTYPE 0x0L
 BEGIN
-	BLOCK "StringFileInfo"
-	BEGIN
-        BLOCK "040904B0"
-		BEGIN 
-			VALUE "CompanyName",     "\0"
-			VALUE "FileDescription", "DEPENDS_RECON MFC Application\0"
-			VALUE "FileVersion",     "1, 0, 0, 1\0"
-			VALUE "InternalName",    "DEPENDS_RECON\0"
-			VALUE "LegalCopyright",  "Copyright \251 1926\0"
-			VALUE "LegalTrademarks", "\0"
-			VALUE "OriginalFilename","DEPENDS_RECON.EXE\0"
-			VALUE "ProductName",     "DEPENDS_RECON Application\0"
-			VALUE "ProductVersion",  "1, 0, 0, 1\0"
-		END
-	END
-	BLOCK "VarFileInfo" 
-	BEGIN 
-		VALUE "Translation", 0x409, 1200
-    END
-END
-
-#endif    // !_MAC
-
-/////////////////////////////////////////////////////////////////////////////
-//
-// DESIGNINFO
-//
-
-#ifdef APSTUDIO_INVOKED
-GUIDELINES DESIGNINFO DISCARDABLE 
-BEGIN
-    IDD_ABOUTBOX, DIALOG
+    BLOCK "StringFileInfo"
     BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 210
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 48
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Microsoft Corporation\0"
+            VALUE "FileDescription", "Dependency Walker for Win32 (Intel x86)\0"
+            VALUE "FileVersion", "1.0\0"
+            VALUE "InternalName", "DEPENDS\0"
+            VALUE "LegalCopyright", "Copyright (C) 1996 Microsoft Corporation\0"
+            VALUE "LegalTrademarks", "Microsoft (R) is a registered trademark of Microsoft Corporation. Windows 95(TM) and Windows NT(TM) are trademarks of Microsoft Corporation.\0"
+            VALUE "OriginalFilename", "DEPENDS.EXE\0"
+            VALUE "ProductName", "Dependency Walker\0"
+            VALUE "ProductVersion", "1.0\0"
+            VALUE "Comments", "Recursive Module Dependency Checker.  Developed by Steve P. Miller (stevemil@microsoft.com)\0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
     END
 END
-#endif    // APSTUDIO_INVOKED
 
 /////////////////////////////////////////////////////////////////////////////
 //
 // String Table
 //
 
-STRINGTABLE PRELOAD DISCARDABLE 
+STRINGTABLE PRELOAD DISCARDABLE
 BEGIN
-	IDR_MAINFRAME           "depends_recon"
-	IDR_DEPENDTYPE         "\nDepend\nDepend\n\n\nDependsrecon.Document\nDepend Document"
-END
-STRINGTABLE PRELOAD DISCARDABLE 
-BEGIN
-	AFX_IDS_APP_TITLE       "depends_recon"
-	AFX_IDS_IDLEMESSAGE     "Ready"
-END
-STRINGTABLE DISCARDABLE 
-BEGIN
-	ID_INDICATOR_EXT        "EXT"
-	ID_INDICATOR_CAPS       "CAP"
-	ID_INDICATOR_NUM        "NUM"
-	ID_INDICATOR_SCRL       "SCRL"
-	ID_INDICATOR_OVR        "OVR"
-	ID_INDICATOR_REC        "REC"
-END
-STRINGTABLE DISCARDABLE 
-BEGIN
-	ID_FILE_NEW             "Create a new document\nNew"
-	ID_FILE_OPEN            "Open an existing document\nOpen"
-	ID_FILE_CLOSE           "Close the active document\nClose"
-	ID_FILE_SAVE            "Save the active document\nSave"
-	ID_FILE_SAVE_AS         "Save the active document with a new name\nSave As"
-	ID_APP_ABOUT            "Display program information, version number and copyright\nAbout"
-	ID_APP_EXIT             "Quit the application; prompts to save documents\nExit"
-	ID_FILE_MRU_FILE1       "Open this document"
-	ID_FILE_MRU_FILE2       "Open this document"
-	ID_FILE_MRU_FILE3       "Open this document"
-	ID_FILE_MRU_FILE4       "Open this document"
-	ID_FILE_MRU_FILE5       "Open this document"
-	ID_FILE_MRU_FILE6       "Open this document"
-	ID_FILE_MRU_FILE7       "Open this document"
-	ID_FILE_MRU_FILE8       "Open this document"
-	ID_FILE_MRU_FILE9       "Open this document"
-	ID_FILE_MRU_FILE10      "Open this document"
-	ID_FILE_MRU_FILE11      "Open this document"
-	ID_FILE_MRU_FILE12      "Open this document"
-	ID_FILE_MRU_FILE13      "Open this document"
-	ID_FILE_MRU_FILE14      "Open this document"
-	ID_FILE_MRU_FILE15      "Open this document"
-	ID_FILE_MRU_FILE16      "Open this document"
-	ID_NEXT_PANE            "Switch to the next window pane\nNext Pane"
-	ID_PREV_PANE            "Switch back to the previous window pane\nPrevious Pane"
-	ID_WINDOW_NEW           "Open another window for the active document\nNew Window"
-	ID_WINDOW_ARRANGE       "Arrange icons at the bottom of the window\nArrange Icons"
-	ID_WINDOW_CASCADE       "Arrange windows so they overlap\nCascade Windows"
-	ID_WINDOW_TILE_HORZ     "Arrange windows as non-overlapping tiles\nTile Windows"
-	ID_WINDOW_TILE_VERT     "Arrange windows as non-overlapping tiles\nTile Windows"
-	ID_WINDOW_SPLIT         "Split the active window into panes\nSplit"
-	ID_EDIT_CLEAR           "Erase the selection\nErase"
-	ID_EDIT_CLEAR_ALL       "Erase everything\nErase All"
-	ID_EDIT_COPY            "Copy the selection and put it on the Clipboard\nCopy"
-	ID_EDIT_CUT             "Cut the selection and put it on the Clipboard\nCut"
-	ID_EDIT_FIND            "Find the specified text\nFind"
-	ID_EDIT_PASTE           "Insert Clipboard contents\nPaste"
-	ID_EDIT_REPEAT          "Repeat the last action\nRepeat"
-	ID_EDIT_REPLACE         "Replace specific text with different text\nReplace"
-	ID_EDIT_SELECT_ALL      "Select the entire document\nSelect All"
-	ID_EDIT_UNDO            "Undo the last action\nUndo"
-	ID_EDIT_REDO            "Redo the previously undone action\nRedo"
-	ID_VIEW_TOOLBAR         "Show or hide the toolbar\nToggle ToolBar"
-	ID_VIEW_STATUS_BAR      "Show or hide the status bar\nToggle StatusBar"
+    IDR_MAINFRAME           "Dependency Walker"
+    IDR_DEPENDTYPE          "\nDepend\nDepend\n\n\nDepends.Document\nDepends Document"
 END
 
-STRINGTABLE DISCARDABLE 
+STRINGTABLE PRELOAD DISCARDABLE
 BEGIN
-	AFX_IDS_SCSIZE          "Change the window size"
-	AFX_IDS_SCMOVE          "Change the window position"
-	AFX_IDS_SCMINIMIZE      "Reduce the window to an icon"
-	AFX_IDS_SCMAXIMIZE      "Enlarge the window to full size"
-	AFX_IDS_SCNEXTWINDOW    "Switch to the next document window"
-	AFX_IDS_SCPREVWINDOW    "Switch to the previous document window"
-	AFX_IDS_SCCLOSE         "Close the active window and prompts to save the documents"
-	AFX_IDS_SCRESTORE       "Restore the window to normal size"
-	AFX_IDS_SCTASKLIST      "Activate Task List"
-	AFX_IDS_MDICHILD        "Activate this window"
-	AFX_IDS_DESKACCESSORY	"Opens the selected item"
+    AFX_IDS_APP_TITLE       "Dependency Walker"
+    AFX_IDS_IDLEMESSAGE     "For Help, press F1"
+    AFX_IDS_HELPMODEMESSAGE "Select an object on which to get Help"
+    AFX_IDS_UNNAMED_FILE    "an unnamed file"
+    0xF10B                  "System registry entries have been removed and the INI file (if any) was deleted."
+    0xF10C                  "Not all of the system registry entries (or INI file) were removed."
+    0xF10D                  "This program requires the file %s, which was not found on this system."
+    0xF10E                  "This program is linked to the missing export %s in the file %s. This machine may have an incompatible version of %s."
 END
 
-#endif
+STRINGTABLE DISCARDABLE
+BEGIN
+    ID_VIEW_FULLPATH        "Show the module's full path in both of the module views\nView Full Path"
+    ID_VIEW_EXPAND_ALL      "Expand and show all modules in the tree view\nExpand All"
+    ID_VIEW_REFRESH         "Refresh all module information for the active module session\nRefresh"
+    ID_EXTERNAL_VIEWER      "Opens the selected modules in the external viewer\nExternal Viewer"
+    ID_VIEWER_CONFIGURE     "Configures the external viewer to use the application of your choice\nConfigure External Viewer"
+    ID_PROPERTIES           "Displays the properties for the selected items\nProperties"
+END
 
+STRINGTABLE DISCARDABLE
+BEGIN
+    ID_FILE_OPEN            "Open an existing document\nOpen"
+    ID_FILE_CLOSE           "Close the active document\nClose"
+    ID_FILE_MRU_FILE1       "Open this document"
+    ID_FILE_MRU_FILE2       "Open this document"
+    ID_FILE_MRU_FILE3       "Open this document"
+    ID_FILE_MRU_FILE4       "Open this document"
+    ID_FILE_MRU_FILE5       "Open this document"
+    ID_FILE_MRU_FILE6       "Open this document"
+    ID_FILE_MRU_FILE7       "Open this document"
+    ID_FILE_MRU_FILE8       "Open this document"
+    ID_EDIT_COPY            "Copy the selection and put it on the Clipboard as text\nCopy"
+    ID_EDIT_SELECT_ALL      "Select all items in the current view\nSelect All"
+    ID_WINDOW_ARRANGE       "Arrange icons at the bottom of the window\nArrange Icons"
+    ID_WINDOW_CASCADE       "Arrange windows so they overlap\nCascade Windows"
+    ID_WINDOW_TILE_HORZ     "Arrange windows as non-overlapping horizontal tiles\nTile Horizontally"
+    ID_WINDOW_TILE_VERT     "Arrange windows as non-overlapping vertical tiles\nTile Vertically"
+    ID_APP_ABOUT            "Display program information, version number, and copyright\nAbout"
+    ID_APP_EXIT             "Quit Dependency Walker\nExit"
+    ID_HELP_INDEX           "Opens Help\nHelp Topics"
+    ID_HELP_FINDER          "List Help topics\nHelp Topics"
+    ID_HELP_USING           "Display instructions about how to use help\nHelp"
+    ID_CONTEXT_HELP         "Display help for clicked on buttons, menus and windows\nContext Help"
+    ID_HELP                 "Display help for current task or command\nHelp"
+    ID_NEXT_PANE            "Switch to the next window pane\nNext Pane"
+    ID_PREV_PANE            "Switch back to the previous window pane\nPrevious Pane"
+    ID_VIEW_TOOLBAR         "Show or hide the toolbar\nToggle ToolBar"
+    ID_VIEW_STATUS_BAR      "Show or hide the status bar\nToggle StatusBar"
+END
+
+STRINGTABLE DISCARDABLE
+BEGIN
+    AFX_IDS_SCSIZE          "Change the window size"
+    AFX_IDS_SCMOVE          "Change the window position"
+    AFX_IDS_SCMINIMIZE      "Reduce the window to an icon"
+    AFX_IDS_SCMAXIMIZE      "Enlarge the window to full size"
+    AFX_IDS_SCNEXTWINDOW    "Switch to the next document window"
+    AFX_IDS_SCPREVWINDOW    "Switch to the previous document window"
+    AFX_IDS_SCCLOSE         "Close the active module session window"
+    AFX_IDS_SCRESTORE       "Restore the window to normal size"
+    AFX_IDS_SCTASKLIST      "Activate Task List"
+    AFX_IDS_MDICHILD        "Activate this window"
+END
+
+/////////////////////////////////////////////////////////////////////////////
 
 #ifndef APSTUDIO_INVOKED
 /////////////////////////////////////////////////////////////////////////////
@@ -371,7 +387,6 @@ END
 // Generated from the TEXTINCLUDE 3 resource.
 //
 
-#define _AFX_NO_SPLITTER_RESOURCES
 #define _AFX_NO_OLE_RESOURCES
 #define _AFX_NO_TRACKER_RESOURCES
 #define _AFX_NO_PROPERTY_RESOURCES
@@ -382,7 +397,7 @@ LANGUAGE 9, 1
 #pragma code_page(1252)
 #endif
 #include "res\\depends_recon.rc2"  // non-Microsoft Visual C++ edited resources
-#include "afxres.rc"  	// Standard components
+#include "afxres.rc"    // Standard components
 #endif
 
 #endif    // not APSTUDIO_INVOKED

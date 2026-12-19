@@ -6,8 +6,10 @@
 
 #include "MainFrm.h"
 #include "ChildFrm.h"
-#include "dependsDoc.h"
-#include "dependsView.h"
+#include "DocDepends.h"
+#include "DlgViewer.h"
+#include "DlgAbout.h"
+#include "TreeViewModules.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -20,13 +22,10 @@ static char THIS_FILE[] = __FILE__;
 
 BEGIN_MESSAGE_MAP(CDependsApp, CWinApp)
 	//{{AFX_MSG_MAP(CDependsApp)
+	ON_COMMAND(ID_FILE_OPEN, OnFileOpen)
+	ON_COMMAND(ID_VIEWER_CONFIGURE, OnConfigureExternalViewer)
 	ON_COMMAND(ID_APP_ABOUT, OnAppAbout)
-		// NOTE - the ClassWizard will add and remove mapping macros here.
-		//    DO NOT EDIT what you see in these blocks of generated code!
 	//}}AFX_MSG_MAP
-	// Standard file based document commands
-	ON_COMMAND(ID_FILE_NEW, CWinApp::OnFileNew)
-	ON_COMMAND(ID_FILE_OPEN, CWinApp::OnFileOpen)
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
@@ -34,8 +33,8 @@ END_MESSAGE_MAP()
 
 CDependsApp::CDependsApp()
 {
-	// TODO: add construction code here,
-	// Place all significant initialization in InitInstance
+	m_pDlgViewer = NULL;
+	m_pDocDepends = NULL;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -43,114 +42,139 @@ CDependsApp::CDependsApp()
 
 CDependsApp theApp;
 
+static LONG SetRegValue(LPCSTR lpSubKey, LPCSTR lpData)
+{
+	return RegSetValueA(HKEY_CLASSES_ROOT, lpSubKey, REG_SZ, lpData, strlen(lpData));
+}
+
+BOOL CDependsApp::RegisterShellFileTypesEx()
+{
+	static const char* apszExt[] = {
+		"exe", "dll", "sys", "drv", "ocx", "cpl", "scr", "com"
+	};
+	CHAR szFileName[260];
+	CHAR szShortPath[260];
+	CHAR szData[1024];
+	LPCSTR lpData = szShortPath;
+	CHAR szKey[1024];
+	int i;
+
+	if (!GetModuleFileName(AfxGetInstanceHandle(), szFileName, sizeof(szFileName)))
+		return FALSE;
+	if (!GetShortPathName(szFileName, szShortPath, sizeof(szShortPath)))
+		lpData = szFileName;
+	strcat((char*)lpData, " /dde");
+
+	for (i = 0; i < 8; ++i)
+	{
+		LONG cbData = sizeof(szData);
+		sprintf(szKey, ".%s", apszExt[i]);
+		if (RegQueryValueA(HKEY_CLASSES_ROOT, szKey, szData, &cbData))
+		{
+			sprintf(szData, "%sfile", apszExt[i]);
+			SetRegValue(szKey, szData);
+		}
+		else
+		{
+			// Make sure the data is terminated even if the registry is odd
+			szData[sizeof(szData)-1] = 0;
+		}
+		strcat(szData, "\\shell\\View Dependencies\\");
+		char* pszTail = &szData[strlen(szData)];
+		strcpy(pszTail, "command");
+		SetRegValue(szData, lpData);
+		strcpy(pszTail, "ddeexec");
+		SetRegValue(szData, "[open(\"%1\")]");
+	}
+	SetRegValue("FileType\\{A324EA60-2156-11D0-826F-00A0C9044E61}\\0",
+		"128,4,FFFFFFFF,50450000");
+	SetRegValue("CLSID\\{A324EA60-2156-11D0-826F-00A0C9044E61}\\shell\\View Dependencies\\command",
+		lpData);
+	SetRegValue("CLSID\\{A324EA60-2156-11D0-826F-00A0C9044E61}\\shell\\View Dependencies\\ddeexec",
+		"[open(\"%1\")]");
+	return TRUE;
+}
+
 /////////////////////////////////////////////////////////////////////////////
 // CDependsApp initialization
 
 BOOL CDependsApp::InitInstance()
 {
-	// Standard initialization
-	// If you are not using these features and wish to reduce the size
-	//  of your final executable, you should remove from the following
-	//  the specific initialization routines you do not need.
+	Enable3dControls();
+	SetRegistryKey("Microsoft");
+	LoadStdProfileSettings(8);
 
-#ifdef _AFXDLL
-	Enable3dControls();			// Call this when using MFC in a shared DLL
-#else
-	Enable3dControlsStatic();	// Call this when linking to MFC statically
-#endif
-
-	LoadStdProfileSettings();  // Load standard INI file options (including MRU)
-
-	// Register the application's document templates.  Document templates
-	//  serve as the connection between documents, frame windows and views.
+	m_imlModules.Create(IDB_MODULES, 16, 0, RGB(255, 0, 255));
+	m_imlFunctions.Create(IDB_FUNCTIONS, 11, 0, RGB(255, 0, 255));
+	m_imlStates.Create(IDB_STATES, 10, 0, RGB(255, 0, 255));
 
 	CMultiDocTemplate* pDocTemplate;
 	pDocTemplate = new CMultiDocTemplate(
 		IDR_DEPENDTYPE,
-		RUNTIME_CLASS(CDependsDoc),
-		RUNTIME_CLASS(CChildFrame), // custom MDI child frame
-		RUNTIME_CLASS(CDependsView));
+		RUNTIME_CLASS(CDocDepends),
+		RUNTIME_CLASS(CChildFrame),
+		RUNTIME_CLASS(CTreeViewModules));
 	AddDocTemplate(pDocTemplate);
 
-	// create main MDI Frame window
 	CMainFrame* pMainFrame = new CMainFrame;
 	if (!pMainFrame->LoadFrame(IDR_MAINFRAME))
 		return FALSE;
 	m_pMainWnd = pMainFrame;
 
-#ifdef _MAC
-	// Enable drag/drop open.  We don't call this in Win32, since a
-	//  document file extension wasn't chosen while running AppWizard.
 	m_pMainWnd->DragAcceptFiles();
-#endif
+	EnableShellOpen();
+	RegisterShellFileTypesEx();
 
-	// Parse command line for standard shell commands, DDE, file open
 	CCommandLineInfo cmdInfo;
 	ParseCommandLine(cmdInfo);
-
-	// Dispatch commands specified on the command line
-	if (!ProcessShellCommand(cmdInfo))
+	if (cmdInfo.m_nShellCommand != CCommandLineInfo::FileNew &&
+		!ProcessShellCommand(cmdInfo))
 		return FALSE;
 
-	// The main window has been initialized, so show and update it.
 	pMainFrame->ShowWindow(m_nCmdShow);
 	pMainFrame->UpdateWindow();
 
+	m_pDlgViewer = new CDlgViewer(pMainFrame);
 	return TRUE;
 }
 
-/////////////////////////////////////////////////////////////////////////////
-// CAboutDlg dialog used for App About
-
-class CAboutDlg : public CDialog
+int CDependsApp::ExitInstance()
 {
-public:
-	CAboutDlg();
-
-// Dialog Data
-	//{{AFX_DATA(CAboutDlg)
-	enum { IDD = IDD_ABOUTBOX };
-	//}}AFX_DATA
-
-	// ClassWizard generated virtual function overrides
-	//{{AFX_VIRTUAL(CAboutDlg)
-	protected:
-	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-	//}}AFX_VIRTUAL
-
-// Implementation
-protected:
-	//{{AFX_MSG(CAboutDlg)
-		// No message handlers
-	//}}AFX_MSG
-	DECLARE_MESSAGE_MAP()
-};
-
-CAboutDlg::CAboutDlg() : CDialog(CAboutDlg::IDD)
-{
-	//{{AFX_DATA_INIT(CAboutDlg)
-	//}}AFX_DATA_INIT
+	if (m_pDlgViewer)
+	{
+		delete m_pDlgViewer;
+		m_pDlgViewer = NULL;
+	}
+	return CWinApp::ExitInstance();
 }
 
-void CAboutDlg::DoDataExchange(CDataExchange* pDX)
+void CDependsApp::OnFileOpen()
 {
-	CDialog::DoDataExchange(pDX);
-	//{{AFX_DATA_MAP(CAboutDlg)
-	//}}AFX_DATA_MAP
+	CHAR szFileName[4096];
+	szFileName[0] = 0;
+
+	CFileDialog dlg(TRUE);
+	dlg.m_ofn.Flags |= OFN_HIDEREADONLY | OFN_FILEMUSTEXIST;
+	dlg.m_ofn.lpstrFilter =
+		"Binaries (exe,dll,sys,drv,ocx,cpl,scr,com)\0"
+		"*.exe;*.dll;*.sys;*.drv;*.ocx;*.cpl;*.scr;*.com\0"
+		"All Files (*.*)\0*.*\0";
+	dlg.m_ofn.nFilterIndex = 1;
+	dlg.m_ofn.lpstrFile = szFileName;
+	dlg.m_ofn.nMaxFile = sizeof(szFileName);
+	dlg.m_ofn.lpstrDefExt = "exe";
+	if (dlg.DoModal() == IDOK)
+		AfxGetApp()->OpenDocumentFile(szFileName);
 }
 
-BEGIN_MESSAGE_MAP(CAboutDlg, CDialog)
-	//{{AFX_MSG_MAP(CAboutDlg)
-		// No message handlers
-	//}}AFX_MSG_MAP
-END_MESSAGE_MAP()
+void CDependsApp::OnConfigureExternalViewer()
+{
+	if (m_pDlgViewer)
+		m_pDlgViewer->DoModal();
+}
 
-// App command to run the dialog
 void CDependsApp::OnAppAbout()
 {
-	CAboutDlg aboutDlg;
-	aboutDlg.DoModal();
+	CDlgAbout dlg;
+	dlg.DoModal();
 }
-
-/////////////////////////////////////////////////////////////////////////////
-// CDependsApp commands

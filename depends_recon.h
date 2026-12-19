@@ -7,6 +7,10 @@
 
 #include "resource.h"       // main symbols
 
+class CDlgViewer;
+class CDocDepends;
+class CMainFrame;
+
 /////////////////////////////////////////////////////////////////////////////
 // CDependsApp:
 // See depends_recon.cpp for the implementation of this class
@@ -22,11 +26,22 @@ public:
 	//{{AFX_VIRTUAL(CDependsApp)
 	public:
 	virtual BOOL InitInstance();
+	virtual int ExitInstance();
 	//}}AFX_VIRTUAL
 
 // Implementation
+public:
+	CImageList m_imlModules;
+	CImageList m_imlFunctions;
+	CImageList m_imlStates;
+	CDlgViewer* m_pDlgViewer;
+	CDocDepends* m_pDocDepends;
+
+	BOOL RegisterShellFileTypesEx();
 
 	//{{AFX_MSG(CDependsApp)
+	afx_msg void OnFileOpen();
+	afx_msg void OnConfigureExternalViewer();
 	afx_msg void OnAppAbout();
 		// NOTE - the ClassWizard will add and remove member functions here.
 		//    DO NOT EDIT what you see in these blocks of generated code !
@@ -34,5 +49,7 @@ public:
 	DECLARE_MESSAGE_MAP()
 };
 
+extern CDependsApp theApp;
+extern CMainFrame* g_pMainFrame;
 
 /////////////////////////////////////////////////////////////////////////////

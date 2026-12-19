@@ -12,6 +12,8 @@
 static char THIS_FILE[] = __FILE__;
 #endif
 
+CMainFrame* g_pMainFrame = NULL;
+
 /////////////////////////////////////////////////////////////////////////////
 // CMainFrame
 
@@ -19,18 +21,17 @@ IMPLEMENT_DYNAMIC(CMainFrame, CMDIFrameWnd)
 
 BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWnd)
 	//{{AFX_MSG_MAP(CMainFrame)
-		// NOTE - the ClassWizard will add and remove mapping macros here.
-		//    DO NOT EDIT what you see in these blocks of generated code !
 	ON_WM_CREATE()
 	//}}AFX_MSG_MAP
+	ON_COMMAND(ID_HELP_FINDER, CMDIFrameWnd::OnHelpFinder)
+	ON_COMMAND(ID_HELP, CMDIFrameWnd::OnHelp)
+	ON_COMMAND(ID_CONTEXT_HELP, CMDIFrameWnd::OnContextHelp)
+	ON_COMMAND(ID_DEFAULT_HELP, CMDIFrameWnd::OnHelpFinder)
 END_MESSAGE_MAP()
 
 static UINT indicators[] =
 {
 	ID_SEPARATOR,           // status line indicator
-	ID_INDICATOR_CAPS,
-	ID_INDICATOR_NUM,
-	ID_INDICATOR_SCRL,
 };
 
 /////////////////////////////////////////////////////////////////////////////
@@ -38,19 +39,20 @@ static UINT indicators[] =
 
 CMainFrame::CMainFrame()
 {
-	// TODO: add member initialization code here
-	
+	g_pMainFrame = this;
 }
 
 CMainFrame::~CMainFrame()
 {
+	if (g_pMainFrame == this)
+		g_pMainFrame = NULL;
 }
 
 int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 {
 	if (CMDIFrameWnd::OnCreate(lpCreateStruct) == -1)
 		return -1;
-	
+
 	if (!m_wndToolBar.Create(this) ||
 		!m_wndToolBar.LoadToolBar(IDR_MAINFRAME))
 	{
@@ -59,19 +61,15 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	}
 
 	if (!m_wndStatusBar.Create(this) ||
-		!m_wndStatusBar.SetIndicators(indicators,
-		  sizeof(indicators)/sizeof(UINT)))
+		!m_wndStatusBar.SetIndicators(indicators, 1))
 	{
 		TRACE0("Failed to create status bar\n");
 		return -1;      // fail to create
 	}
 
-	// TODO: Remove this if you don't want tool tips or a resizeable toolbar
 	m_wndToolBar.SetBarStyle(m_wndToolBar.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 
-	// TODO: Delete these three lines if you don't want the toolbar to
-	//  be dockable
 	m_wndToolBar.EnableDocking(CBRS_ALIGN_ANY);
 	EnableDocking(CBRS_ALIGN_ANY);
 	DockControlBar(&m_wndToolBar);
@@ -81,10 +79,40 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 
 BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
 {
-	// TODO: Modify the Window class or styles here by modifying
-	//  the CREATESTRUCT cs
-
 	return CMDIFrameWnd::PreCreateWindow(cs);
+}
+
+void CMainFrame::ShowContextMenu(int nPos)
+{
+	DWORD dwPos = GetMessagePos();
+	int x = (short)LOWORD(dwPos);
+	int y = (short)HIWORD(dwPos);
+	CMenu menu;
+	menu.LoadMenu(IDR_POPUP_MENUS);
+	CMenu* pPopup = menu.GetSubMenu(nPos);
+	if (pPopup)
+		pPopup->TrackPopupMenu(TPM_RIGHTBUTTON, x, y, this);
+}
+
+BOOL CMainFrame::CopyToClipboard(LPCSTR lpszText)
+{
+	if (!OpenClipboard())
+		return FALSE;
+	if (EmptyClipboard())
+	{
+		HGLOBAL hMem = GlobalAlloc(0x2002, strlen(lpszText) + 1);
+		if (hMem)
+		{
+			char* p = (char*)GlobalLock(hMem);
+			if (p)
+			{
+				strcpy(p, lpszText);
+				GlobalUnlock(hMem);
+				SetClipboardData(CF_TEXT, hMem);
+			}
+		}
+	}
+	return CloseClipboard();
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -100,8 +128,4 @@ void CMainFrame::Dump(CDumpContext& dc) const
 {
 	CMDIFrameWnd::Dump(dc);
 }
-
 #endif //_DEBUG
-
-/////////////////////////////////////////////////////////////////////////////
-// CMainFrame message handlers
