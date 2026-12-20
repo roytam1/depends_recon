@@ -13,16 +13,21 @@ match the original program.
 ## Features
 
 - Recursively scans PE/COFF modules (`EXE`, `DLL`, `SYS`, `DRV`, `OCX`, `CPL`,
-  `SCR`, `COM`) and resolves their imported DLLs.
-- Parses PE headers, sections, imports, exports, forwarders, debug information,
-  and version resources.
+  `SCR`, `COM`) in both PE32 (32-bit) and PE32+ (64-bit) formats.
+- Parses PE headers, optional headers, sections, imports, exports, forwarders,
+  debug information, and version resources, including 64-bit import thunk
+  tables and 64-bit image bases.
 - Displays dependencies as a tree and presents modules, imports, and exports in
   detailed list views with sorting, clipboard support, and property inspection.
 - Supports full-path display, expand-all, refresh, external viewer configuration,
   and shell file-type registration.
 - Includes compatibility work for Windows NT 3.50:
-  - Optional APIs (`GetProcessVersion`, `SHGetFileInfoA`, and `ShellExecuteExA`)
-    are loaded dynamically with fallbacks when unavailable.
+  - Optional APIs (`GetProcessVersion`, `SHGetFileInfoA`, `ShellExecuteExA`,
+    and WOW64 APIs such as `IsWow64Process`, `GetSystemWow64DirectoryA`, and
+    `Wow64DisableWow64FsRedirection`) are loaded dynamically with fallbacks
+    when unavailable.
+  - The 32-bit application can inspect 64-bit PE+ modules on WOW64 systems by
+    resolving 64-bit system DLLs from the native system directory.
   - Dialog resources use classic `DIALOG` templates instead of `DIALOGEX`.
   - Dialog centering and display avoid MFC's work-area lookup behavior on
     NT 3.50.

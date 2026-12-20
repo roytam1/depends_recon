@@ -13,13 +13,22 @@
 typedef DWORD (WINAPI *PFN_GetProcessVersion)(DWORD);
 typedef DWORD (WINAPI *PFN_SHGetFileInfoA)(LPCSTR, DWORD, SHFILEINFOA*, UINT, UINT);
 typedef BOOL (WINAPI *PFN_ShellExecuteExA)(LPSHELLEXECUTEINFOA);
+typedef BOOL (WINAPI *PFN_IsWow64Process)(HANDLE, BOOL*);
+typedef UINT (WINAPI *PFN_GetSystemWow64DirectoryA)(LPSTR, UINT);
+typedef BOOL (WINAPI *PFN_Wow64DisableWow64FsRedirection)(PVOID*);
+typedef BOOL (WINAPI *PFN_Wow64RevertWow64FsRedirection)(PVOID);
 
 static PFN_GetProcessVersion s_pfnGetProcessVersion = NULL;
 static PFN_SHGetFileInfoA s_pfnSHGetFileInfoA = NULL;
 static PFN_ShellExecuteExA s_pfnShellExecuteExA = NULL;
+static PFN_IsWow64Process s_pfnIsWow64Process = NULL;
+static PFN_GetSystemWow64DirectoryA s_pfnGetSystemWow64DirectoryA = NULL;
+static PFN_Wow64DisableWow64FsRedirection s_pfnWow64DisableWow64FsRedirection = NULL;
+static PFN_Wow64RevertWow64FsRedirection s_pfnWow64RevertWow64FsRedirection = NULL;
 static BOOL s_bTriedGetProcessVersion = FALSE;
 static BOOL s_bTriedSHGetFileInfoA = FALSE;
 static BOOL s_bTriedShellExecuteExA = FALSE;
+static BOOL s_bTriedWow64Apis = FALSE;
 
 static HMODULE GetLoadedModule(LPCSTR pszName)
 {
@@ -66,6 +75,59 @@ static PFN_ShellExecuteExA ResolveShellExecuteExA()
 				(PFN_ShellExecuteExA)GetProcAddress(hModule, "ShellExecuteExA");
 	}
 	return s_pfnShellExecuteExA;
+}
+
+static void ResolveWow64Apis()
+{
+	if (s_bTriedWow64Apis)
+		return;
+	s_bTriedWow64Apis = TRUE;
+	HMODULE hModule = GetLoadedModule("kernel32.dll");
+	if (hModule)
+	{
+		s_pfnIsWow64Process = (PFN_IsWow64Process)
+			GetProcAddress(hModule, "IsWow64Process");
+		s_pfnGetSystemWow64DirectoryA = (PFN_GetSystemWow64DirectoryA)
+			GetProcAddress(hModule, "GetSystemWow64DirectoryA");
+		s_pfnWow64DisableWow64FsRedirection = (PFN_Wow64DisableWow64FsRedirection)
+			GetProcAddress(hModule, "Wow64DisableWow64FsRedirection");
+		s_pfnWow64RevertWow64FsRedirection = (PFN_Wow64RevertWow64FsRedirection)
+			GetProcAddress(hModule, "Wow64RevertWow64FsRedirection");
+	}
+}
+
+extern "C" BOOL WINAPI DynIsWow64Process(HANDLE hProcess, BOOL* pbWow64)
+{
+	ResolveWow64Apis();
+	if (pbWow64)
+		*pbWow64 = FALSE;
+	if (!s_pfnIsWow64Process || !pbWow64)
+		return FALSE;
+	return s_pfnIsWow64Process(hProcess, pbWow64);
+}
+
+extern "C" UINT WINAPI DynGetSystemWow64DirectoryA(LPSTR lpBuffer, UINT uSize)
+{
+	ResolveWow64Apis();
+	if (!s_pfnGetSystemWow64DirectoryA)
+		return 0;
+	return s_pfnGetSystemWow64DirectoryA(lpBuffer, uSize);
+}
+
+extern "C" BOOL WINAPI DynWow64DisableWow64FsRedirection(PVOID* pOldValue)
+{
+	ResolveWow64Apis();
+	if (!s_pfnWow64DisableWow64FsRedirection || !pOldValue)
+		return FALSE;
+	return s_pfnWow64DisableWow64FsRedirection(pOldValue);
+}
+
+extern "C" BOOL WINAPI DynWow64RevertWow64FsRedirection(PVOID OldValue)
+{
+	ResolveWow64Apis();
+	if (!s_pfnWow64RevertWow64FsRedirection)
+		return FALSE;
+	return s_pfnWow64RevertWow64FsRedirection(OldValue);
 }
 
 extern "C" DWORD WINAPI DynGetProcessVersion(DWORD ProcessId)

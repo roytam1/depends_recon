@@ -57,6 +57,40 @@ typedef struct _IMAGE_OPTIONAL_HEADER
 	IMAGE_DATA_DIRECTORY DataDirectory[16];
 } IMAGE_OPTIONAL_HEADER;
 
+typedef struct _DEPENDS_IMAGE_OPTIONAL_HEADER64
+{
+	WORD Magic;
+	BYTE MajorLinkerVersion;
+	BYTE MinorLinkerVersion;
+	DWORD SizeOfCode;
+	DWORD SizeOfInitializedData;
+	DWORD SizeOfUninitializedData;
+	DWORD AddressOfEntryPoint;
+	DWORD BaseOfCode;
+	unsigned __int64 ImageBase;
+	DWORD SectionAlignment;
+	DWORD FileAlignment;
+	WORD MajorOperatingSystemVersion;
+	WORD MinorOperatingSystemVersion;
+	WORD MajorImageVersion;
+	WORD MinorImageVersion;
+	WORD MajorSubsystemVersion;
+	WORD MinorSubsystemVersion;
+	DWORD Win32VersionValue;
+	DWORD SizeOfImage;
+	DWORD SizeOfHeaders;
+	DWORD CheckSum;
+	WORD Subsystem;
+	WORD DllCharacteristics;
+	unsigned __int64 SizeOfStackReserve;
+	unsigned __int64 SizeOfStackCommit;
+	unsigned __int64 SizeOfHeapReserve;
+	unsigned __int64 SizeOfHeapCommit;
+	DWORD LoaderFlags;
+	DWORD NumberOfRvaAndSizes;
+	IMAGE_DATA_DIRECTORY DataDirectory[16];
+} IMAGE_OPTIONAL_HEADER64;
+
 typedef struct _IMAGE_SECTION_HEADER
 {
 	BYTE Name[8];
@@ -159,6 +193,8 @@ struct Module
 	ModuleData* pData;      // +28
 	char* pszDisplayFileName;
 	char* pszDisplayFilePath;
+	DWORD imageBaseHigh;
+	BOOL bPE64;
 };
 
 inline LPCSTR GetModuleDisplayFileName(Module* pModule)
@@ -203,6 +239,7 @@ public:
 	int m_nImportCount;
 	int m_nExportCount;
 	int m_anColumnWidth[4];
+	BOOL m_bPE64;
 
 	Module* GetRootModule() const { return m_pRootModule; }
 	Module* GetCurrentModule() const { return m_pCurrentModule; }
@@ -244,6 +281,7 @@ protected:
 	BOOL ResolveImports(Module* pModule);
 	BOOL ReadDebugInfo(Module* pModule);
 	IMAGE_SECTION_HEADER* FindSection(DWORD dwRVA);
+	IMAGE_DATA_DIRECTORY* GetDataDirectory(int nIndex);
 	static DWORD ConvertTime(FILETIME* lpFileTime);
 
 // Generated message map functions

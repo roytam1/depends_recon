@@ -266,7 +266,12 @@ const char* CListViewModules::FormatMachine(Module* pModule)
 	case 0x168: return "MIPS R10000";
 	case 0x184: return "DEC Alpha AXP";
 	case 0x1A2: return "Hitachi SH-3";
+	case 0x1C4: return "ARM";
 	case 0x1F0: return "PowerPC";
+	case 0x200: return "IA64";
+	case 0x284: return "DEC Alpha AXP64";
+	case 0x8664: return "AMD64";
+	case 0xAA64: return "ARM64";
 	default: return "Unknown";
 	}
 }
@@ -292,7 +297,15 @@ const char* CListViewModules::FormatDebug(Module* pModule)
 
 char* CListViewModules::FormatBase(Module* pModule, char* szDest)
 {
-	sprintf(szDest, "0x%08X", pModule->pData->imageBase);
+	if (pModule->imageBaseHigh)
+	{
+		sprintf(szDest, "0x%08X%08X", pModule->imageBaseHigh,
+			pModule->pData->imageBase);
+	}
+	else
+	{
+		sprintf(szDest, "0x%08X", pModule->pData->imageBase);
+	}
 	return szDest;
 }
 
@@ -647,7 +660,10 @@ int CListViewModules::CompareModules(Module* p1, Module* p2)
 		nResult = d1->debugInfo - d2->debugInfo;
 		break;
 	case 6:
-		nResult = (int)(d1->imageBase - d2->imageBase);
+		if (p1->imageBaseHigh != p2->imageBaseHigh)
+			nResult = (p1->imageBaseHigh < p2->imageBaseHigh) ? -1 : 1;
+		else
+			nResult = (int)(d1->imageBase - d2->imageBase);
 		break;
 	case 7:
 		nResult = (int)(d1->fileVersionMS - d2->fileVersionMS);

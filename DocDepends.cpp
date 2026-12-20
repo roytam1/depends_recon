@@ -9,6 +9,7 @@
 #include "ListViewFunction.h"
 #include "DlgViewer.h"
 #include "MainFrm.h"
+#include "DynApi.h"
 
 #include <stdarg.h>
 #include <shellapi.h>
@@ -44,6 +45,7 @@ CDocDepends::CDocDepends()
 	m_pFileHeader = NULL;
 	m_pOptionalHeader = NULL;
 	m_pSectionHeaders = NULL;
+	m_bPE64 = FALSE;
 	m_bMemoryError = FALSE;
 	m_bCircular = FALSE;
 	m_bMachineMismatch = FALSE;
@@ -79,6 +81,7 @@ void CDocDepends::DeleteContents()
 		FreeModuleList(m_pRootModule);
 		m_pRootModule = NULL;
 	}
+	m_bPE64 = FALSE;
 	m_bMemoryError = FALSE;
 	m_bCircular = FALSE;
 	m_bMachineMismatch = FALSE;
@@ -218,6 +221,13 @@ IMAGE_SECTION_HEADER* CDocDepends::FindSection(DWORD dwRVA)
 	return FindSectionStatic(this, dwRVA);
 }
 
+IMAGE_DATA_DIRECTORY* CDocDepends::GetDataDirectory(int nIndex)
+{
+	if (m_bPE64)
+		return &((IMAGE_OPTIONAL_HEADER64*)m_pOptionalHeader)->DataDirectory[nIndex];
+	return &m_pOptionalHeader->DataDirectory[nIndex];
+}
+
 static LPCSTR GetModuleBaseName(LPCSTR lpszPath)
 {
 	if (!lpszPath)
@@ -227,6 +237,72 @@ static LPCSTR GetModuleBaseName(LPCSTR lpszPath)
 	if (pSlash2 && (!pSlash || pSlash2 > pSlash))
 		pSlash = pSlash2;
 	return pSlash ? pSlash + 1 : lpszPath;
+}
+
+static BOOL IsWow64System()
+{
+	static int s_bWow64 = -1;
+	if (s_bWow64 == -1)
+	{
+		BOOL bWow64 = FALSE;
+		if (DynIsWow64Process(GetCurrentProcess(), &bWow64))
+		{
+			s_bWow64 = bWow64 ? 1 : 0;
+		}
+		else
+		{
+			char szWow64Dir[MAX_PATH];
+			s_bWow64 = DynGetSystemWow64DirectoryA(szWow64Dir,
+				sizeof(szWow64Dir)) ? 1 : 0;
+		}
+	}
+	return s_bWow64 == 1;
+}
+
+class CWowlFsRedirection
+{
+public:
+	CWowlFsRedirection(BOOL bDisable);
+	~CWowlFsRedirection();
+private:
+	BOOL m_bDisabled;
+	PVOID m_pOldValue;
+};
+
+CWowlFsRedirection::CWowlFsRedirection(BOOL bDisable)
+{
+	m_bDisabled = FALSE;
+	m_pOldValue = NULL;
+	if (bDisable && IsWow64System())
+	{
+		if (DynWow64DisableWow64FsRedirection(&m_pOldValue))
+			m_bDisabled = TRUE;
+	}
+}
+
+CWowlFsRedirection::~CWowlFsRedirection()
+{
+	if (m_bDisabled)
+		DynWow64RevertWow64FsRedirection(m_pOldValue);
+}
+
+static BOOL BeginWow64Redirection(BOOL bDisable, PVOID* pOldValue)
+{
+	*pOldValue = NULL;
+	if (!bDisable || !IsWow64System())
+		return FALSE;
+	if (!DynWow64DisableWow64FsRedirection(pOldValue))
+	{
+		*pOldValue = NULL;
+		return FALSE;
+	}
+	return TRUE;
+}
+
+static void EndWow64Redirection(BOOL bDisabled, PVOID OldValue)
+{
+	if (bDisabled)
+		DynWow64RevertWow64FsRedirection(OldValue);
 }
 
 static char* CreateModuleDisplayName(LPCSTR lpszName,
@@ -260,15 +336,42 @@ Module* CDocDepends::CreateModule(LPCSTR lpszFileName, int nDepth)
 	CHAR* pszFilePart = NULL;
 	szBuffer[0] = 0;
 
-	SearchPathA(NULL, lpszFileName, NULL, sizeof(szBuffer), szBuffer, &pszFilePart);
-	if (!szBuffer[0])
+	BOOL bDisableRedirection = (nDepth == 0) || (m_bPE64 != FALSE);
 	{
-		strcpy(szBuffer, lpszFileName);
-		char* p = strrchr(szBuffer, '\\');
-		if (!p || !p[1])
-			pszFilePart = szBuffer;
-		else
-			pszFilePart = p + 1;
+		CWowlFsRedirection redir(bDisableRedirection);
+		SearchPathA(NULL, lpszFileName, NULL, sizeof(szBuffer), szBuffer, &pszFilePart);
+		if (!szBuffer[0])
+		{
+			strcpy(szBuffer, lpszFileName);
+			char* p = strrchr(szBuffer, '\\');
+			if (!p || !p[1])
+				pszFilePart = szBuffer;
+			else
+				pszFilePart = p + 1;
+		}
+		if (bDisableRedirection && nDepth != 0 && szBuffer[0])
+		{
+			CHAR szLower[0x4000];
+			strcpy(szLower, szBuffer);
+			strlwr(szLower);
+			if (strstr(szLower, "\\syswow64\\") ||
+				strstr(szLower, "\\winsxs\\x86_"))
+			{
+				char szSystemDir[MAX_PATH];
+				if (GetSystemDirectoryA(szSystemDir, sizeof(szSystemDir)))
+				{
+					char szCandidate[0x4000];
+					sprintf(szCandidate, "%s\\%s", szSystemDir,
+						GetModuleBaseName(lpszFileName));
+					if (GetFileAttributesA(szCandidate) != 0xFFFFFFFF)
+					{
+						strcpy(szBuffer, szCandidate);
+						char* p = strrchr(szBuffer, '\\');
+						pszFilePart = p ? p + 1 : szBuffer;
+					}
+				}
+			}
+		}
 	}
 	if (pszFilePart < szBuffer)
 		pszFilePart = szBuffer;
@@ -285,10 +388,11 @@ Module* CDocDepends::CreateModule(LPCSTR lpszFileName, int nDepth)
 		return NULL;
 	memset(pModule, 0, sizeof(Module));
 	pModule->depth = nDepth;
+	pModule->bPE64 = bDisableRedirection;
 	pModule->pResolved = FindModule(m_pRootModule, szBuffer);
 	if (!pModule->pResolved)
 	{
-		ModuleData* pData = (ModuleData*)new char[strlen(szBuffer) + 84];
+		ModuleData* pData = (ModuleData*)new char[sizeof(ModuleData) + strlen(szBuffer)];
 		pModule->pData = pData;
 		if (!pData)
 		{
@@ -471,16 +575,36 @@ BOOL CDocDepends::ReadOptionalHeader(Module* pModule)
 		m_machine = pData->machine;
 	else if (m_machine != (int)pData->machine)
 		m_bMachineMismatch = TRUE;
-	pData->subsystem = m_pOptionalHeader->Subsystem;
-	pData->imageBase = m_pOptionalHeader->ImageBase;
-	pData->imageVersion = ((DWORD)m_pOptionalHeader->MajorImageVersion << 16) |
-		m_pOptionalHeader->MinorImageVersion;
-	pData->linkerVersion = ((DWORD)m_pOptionalHeader->MajorLinkerVersion << 16) |
-		m_pOptionalHeader->MinorLinkerVersion;
-	pData->osVersion = ((DWORD)m_pOptionalHeader->MajorOperatingSystemVersion << 16) |
-		m_pOptionalHeader->MinorOperatingSystemVersion;
-	pData->subsystemVersion = ((DWORD)m_pOptionalHeader->MajorSubsystemVersion << 16) |
-		m_pOptionalHeader->MinorSubsystemVersion;
+	m_bPE64 = (m_pOptionalHeader->Magic == 0x20B);
+	if (m_bPE64)
+	{
+		IMAGE_OPTIONAL_HEADER64* pOpt = (IMAGE_OPTIONAL_HEADER64*)m_pOptionalHeader;
+		pData->subsystem = pOpt->Subsystem;
+		pData->imageBase = (DWORD)pOpt->ImageBase;
+		pModule->imageBaseHigh = (DWORD)(pOpt->ImageBase >> 32);
+		pData->imageVersion = ((DWORD)pOpt->MajorImageVersion << 16) |
+			pOpt->MinorImageVersion;
+		pData->linkerVersion = ((DWORD)pOpt->MajorLinkerVersion << 16) |
+			pOpt->MinorLinkerVersion;
+		pData->osVersion = ((DWORD)pOpt->MajorOperatingSystemVersion << 16) |
+			pOpt->MinorOperatingSystemVersion;
+		pData->subsystemVersion = ((DWORD)pOpt->MajorSubsystemVersion << 16) |
+			pOpt->MinorSubsystemVersion;
+	}
+	else
+	{
+		pData->subsystem = m_pOptionalHeader->Subsystem;
+		pData->imageBase = m_pOptionalHeader->ImageBase;
+		pModule->imageBaseHigh = 0;
+		pData->imageVersion = ((DWORD)m_pOptionalHeader->MajorImageVersion << 16) |
+			m_pOptionalHeader->MinorImageVersion;
+		pData->linkerVersion = ((DWORD)m_pOptionalHeader->MajorLinkerVersion << 16) |
+			m_pOptionalHeader->MinorLinkerVersion;
+		pData->osVersion = ((DWORD)m_pOptionalHeader->MajorOperatingSystemVersion << 16) |
+			m_pOptionalHeader->MinorOperatingSystemVersion;
+		pData->subsystemVersion = ((DWORD)m_pOptionalHeader->MajorSubsystemVersion << 16) |
+			m_pOptionalHeader->MinorSubsystemVersion;
+	}
 	return TRUE;
 }
 
@@ -517,9 +641,11 @@ BOOL CDocDepends::ReadVersionInfo(Module* pModule)
 
 BOOL CDocDepends::ParseImports(Module* pModule)
 {
-	if (!m_pOptionalHeader->DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].Size)
+	IMAGE_DATA_DIRECTORY* pImportDir = GetDataDirectory(
+		IMAGE_DIRECTORY_ENTRY_IMPORT);
+	if (!pImportDir->Size)
 		return TRUE;
-	DWORD dwDirRVA = m_pOptionalHeader->DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
+	DWORD dwDirRVA = pImportDir->VirtualAddress;
 	IMAGE_SECTION_HEADER* pSec = FindSection(dwDirRVA);
 	if (!pSec)
 	{
@@ -544,36 +670,62 @@ BOOL CDocDepends::ParseImports(Module* pModule)
 			pModule->pDependents = pChild;
 		pLastChild = pChild;
 
-		DWORD* pThunk;
-		DWORD* pIAT = NULL;
+		BYTE* pThunk;
+		BYTE* pIAT = NULL;
 		if (pDesc->OriginalFirstThunk)
 		{
-			pThunk = (DWORD*)(pBase + pDesc->OriginalFirstThunk);
+			pThunk = pBase + pDesc->OriginalFirstThunk;
 			if (pDesc->TimeDateStamp)
-				pIAT = (DWORD*)(pBase + pDesc->FirstThunk);
+				pIAT = pBase + pDesc->FirstThunk;
 		}
 		else
 		{
-			pThunk = (DWORD*)(pBase + pDesc->FirstThunk);
+			pThunk = pBase + pDesc->FirstThunk;
 		}
 		Function* pLastFunc = NULL;
-		while (*pThunk)
+		for (;;)
 		{
-			DWORD dwThunk = *pThunk;
 			int ordinal = -1;
 			int hint = -1;
 			LPCSTR lpszName = "";
-			if (dwThunk & 0x80000000)
+			DWORD dwAddress = (DWORD)-1;
+			if (m_bPE64)
 			{
-				ordinal = (WORD)dwThunk;
+				unsigned __int64 dwThunk = *(unsigned __int64*)pThunk;
+				if (!dwThunk)
+					break;
+				if ((DWORD)(dwThunk >> 32) & 0x80000000)
+				{
+					ordinal = (WORD)dwThunk;
+				}
+				else
+				{
+					DWORD dwRVA = (DWORD)dwThunk;
+					hint = *(WORD*)(pBase + dwRVA);
+					lpszName = (LPCSTR)(pBase + dwRVA + 2);
+				}
+				if (pIAT)
+					dwAddress = (DWORD)(*(unsigned __int64*)pIAT);
 			}
 			else
 			{
-				hint = *(WORD*)(pBase + dwThunk);
-				lpszName = (LPCSTR)(pBase + dwThunk + 2);
+				DWORD dwThunk = *(DWORD*)pThunk;
+				if (!dwThunk)
+					break;
+				if (dwThunk & 0x80000000)
+				{
+					ordinal = (WORD)dwThunk;
+				}
+				else
+				{
+					hint = *(WORD*)(pBase + dwThunk);
+					lpszName = (LPCSTR)(pBase + dwThunk + 2);
+				}
+				if (pIAT)
+					dwAddress = *(DWORD*)pIAT;
 			}
-			DWORD dwAddress = pIAT ? *pIAT : (DWORD)-1;
-			Function* pFunc = CreateFunction(ordinal, hint, lpszName, dwAddress, NULL);
+			Function* pFunc = CreateFunction(ordinal, hint, lpszName,
+				dwAddress, NULL);
 			if (!pFunc)
 			{
 				m_bMemoryError = TRUE;
@@ -584,9 +736,9 @@ BOOL CDocDepends::ParseImports(Module* pModule)
 			else
 				pChild->pImports = pFunc;
 			pLastFunc = pFunc;
-			++pThunk;
+			pThunk += m_bPE64 ? 8 : 4;
 			if (pIAT)
-				++pIAT;
+				pIAT += m_bPE64 ? 8 : 4;
 		}
 		++pDesc;
 	}
@@ -595,9 +747,11 @@ BOOL CDocDepends::ParseImports(Module* pModule)
 
 BOOL CDocDepends::ParseExports(Module* pModule)
 {
-	if (!m_pOptionalHeader->DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT].Size)
+	IMAGE_DATA_DIRECTORY* pExportDir = GetDataDirectory(
+		IMAGE_DIRECTORY_ENTRY_EXPORT);
+	if (!pExportDir->Size)
 		return TRUE;
-	DWORD dwDirRVA = m_pOptionalHeader->DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress;
+	DWORD dwDirRVA = pExportDir->VirtualAddress;
 	IMAGE_SECTION_HEADER* pSec = FindSection(dwDirRVA);
 	if (!pSec)
 	{
@@ -770,13 +924,15 @@ BOOL CDocDepends::ResolveImports(Module* pModule)
 BOOL CDocDepends::ReadDebugInfo(Module* pModule)
 {
 	ModuleData* pData = pModule->pData;
-	DWORD dwSize = m_pOptionalHeader->DataDirectory[IMAGE_DIRECTORY_ENTRY_DEBUG].Size;
+	IMAGE_DATA_DIRECTORY* pDebugDir = GetDataDirectory(
+		IMAGE_DIRECTORY_ENTRY_DEBUG);
+	DWORD dwSize = pDebugDir->Size;
 	if (!dwSize)
 	{
 		pData->debugInfo = 0;
 		return TRUE;
 	}
-	DWORD dwRVA = m_pOptionalHeader->DataDirectory[IMAGE_DIRECTORY_ENTRY_DEBUG].VirtualAddress;
+	DWORD dwRVA = pDebugDir->VirtualAddress;
 	IMAGE_SECTION_HEADER* pSec = FindSection(dwRVA);
 	if (!pSec)
 	{
@@ -805,6 +961,8 @@ BOOL CDocDepends::ProcessModule(Module* pModule)
 	if (pModule->pResolved)
 	{
 		bResult = ProcessModule(pModule->pResolved);
+		pModule->imageBaseHigh = pModule->pResolved->imageBaseHigh;
+		pModule->bPE64 = pModule->pResolved->bPE64;
 		if (!bResult && m_bMemoryError)
 			return FALSE;
 	}
@@ -814,12 +972,17 @@ BOOL CDocDepends::ProcessModule(Module* pModule)
 		if (pData->bProcessed)
 			return TRUE;
 		pData->bProcessed = 1;
-		HANDLE hFile = CreateFileA(pData->szPath, GENERIC_READ, FILE_SHARE_READ,
+		HANDLE hFile;
+		HANDLE hMapping;
+		PVOID pOldRedir = NULL;
+		BOOL bRedirDisabled = BeginWow64Redirection(pModule->bPE64, &pOldRedir);
+		hFile = CreateFileA(pData->szPath, GENERIC_READ, FILE_SHARE_READ,
 			NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 		m_hFile = hFile;
 		if (hFile == INVALID_HANDLE_VALUE)
 		{
 			DWORD dwError = GetLastError();
+			EndWow64Redirection(bRedirDisabled, pOldRedir);
 			if (dwError == ERROR_FILE_NOT_FOUND)
 			{
 				SetModuleError(pModule, "File not found in local directory or search path.");
@@ -836,10 +999,11 @@ BOOL CDocDepends::ProcessModule(Module* pModule)
 			}
 			return FALSE;
 		}
-		HANDLE hMapping = CreateFileMappingA(hFile, NULL, PAGE_READONLY, 0, 0, NULL);
+		hMapping = CreateFileMappingA(hFile, NULL, PAGE_READONLY, 0, 0, NULL);
 		if (!hMapping)
 		{
 			DWORD dwError = GetLastError();
+			EndWow64Redirection(bRedirDisabled, pOldRedir);
 			SetModuleError(pModule, "CreateFileMapping() failed (%u).", dwError);
 			CloseHandle(m_hFile);
 			m_hFile = NULL;
@@ -849,6 +1013,7 @@ BOOL CDocDepends::ProcessModule(Module* pModule)
 		if (!m_lpBase)
 		{
 			DWORD dwError = GetLastError();
+			EndWow64Redirection(bRedirDisabled, pOldRedir);
 			SetModuleError(pModule, "MapViewOfFile() failed (%u).", dwError);
 			CloseHandle(hMapping);
 			CloseHandle(m_hFile);
@@ -861,17 +1026,35 @@ BOOL CDocDepends::ProcessModule(Module* pModule)
 		{
 			if (!ParseHeaders(pModule) ||
 				!ReadFileInfo(pModule) ||
-				!ReadOptionalHeader(pModule) ||
-				!ReadVersionInfo(pModule) ||
-				!ParseImports(pModule) ||
-				!ParseExports(pModule) ||
-				!ReadDebugInfo(pModule))
+				!ReadOptionalHeader(pModule))
 				bResult = FALSE;
+			if (bResult)
+			{
+				pModule->bPE64 = m_bPE64;
+				if (!ReadVersionInfo(pModule))
+					bResult = FALSE;
+			}
 		}
 		__except(EXCEPTION_EXECUTE_HANDLER)
 		{
 			SetModuleError(pModule, "Module does not appear to be a valid Win32 module.");
 			bResult = FALSE;
+		}
+		EndWow64Redirection(bRedirDisabled, pOldRedir);
+		if (bResult)
+		{
+			__try
+			{
+				if (!ParseImports(pModule) ||
+					!ParseExports(pModule) ||
+					!ReadDebugInfo(pModule))
+					bResult = FALSE;
+			}
+			__except(EXCEPTION_EXECUTE_HANDLER)
+			{
+				SetModuleError(pModule, "Module does not appear to be a valid Win32 module.");
+				bResult = FALSE;
+			}
 		}
 		UnmapViewOfFile(m_lpBase);
 		CloseHandle(hMapping);
@@ -911,7 +1094,10 @@ void CDocDepends::ShowProperties(Module* pModule)
 	info.fMask = SEE_MASK_INVOKEIDLIST;
 	info.lpVerb = "properties";
 	info.lpFile = pModule->pData->szPath;
-	ShellExecuteExA(&info);
+	{
+		CWowlFsRedirection redir(pModule->bPE64);
+		ShellExecuteExA(&info);
+	}
 }
 
 void CDocDepends::UpdateViews(Module* pModule)
