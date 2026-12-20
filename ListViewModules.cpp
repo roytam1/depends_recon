@@ -187,8 +187,8 @@ const char* CListViewModules::GetModuleDisplayName(Module* pModule)
 {
 	CDocDepends* pDoc = GetDoc();
 	if (pDoc && pDoc->m_bViewFullPath)
-		return pModule->pData->szPath;
-	return pModule->pData->pszFileName;
+		return GetModuleDisplayFilePath(pModule);
+	return GetModuleDisplayFileName(pModule);
 }
 
 //---------------------------------------------------------------------------

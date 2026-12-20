@@ -157,7 +157,21 @@ struct Module
 	BOOL bImportError;      // +20
 	BOOL bForwarder;        // +24
 	ModuleData* pData;      // +28
+	char* pszDisplayFileName;
+	char* pszDisplayFilePath;
 };
+
+inline LPCSTR GetModuleDisplayFileName(Module* pModule)
+{
+	return pModule->pszDisplayFileName ?
+		pModule->pszDisplayFileName : pModule->pData->pszFileName;
+}
+
+inline LPCSTR GetModuleDisplayFilePath(Module* pModule)
+{
+	return pModule->pszDisplayFilePath ?
+		pModule->pszDisplayFilePath : pModule->pData->szPath;
+}
 
 class CDocDepends : public CDocument
 {

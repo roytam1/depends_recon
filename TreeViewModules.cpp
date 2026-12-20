@@ -159,7 +159,8 @@ void CTreeViewModules::OnGetDispInfo(NMHDR* pNMHDR, LRESULT* pResult)
 		CDocDepends* pDoc = GetDoc();
 		if (pDoc)
 			pDispInfo->item.pszText = (LPSTR)(pDoc->m_bViewFullPath ?
-				pModule->pData->szPath : pModule->pData->pszFileName);
+				GetModuleDisplayFilePath(pModule) :
+				GetModuleDisplayFileName(pModule));
 	}
 	*pResult = 0;
 }
@@ -248,7 +249,8 @@ void CTreeViewModules::OnEditCopy()
 	if (pModule && pDoc && g_pMainFrame)
 	{
 		LPCSTR lpsz = pDoc->m_bViewFullPath ?
-			pModule->pData->szPath : pModule->pData->pszFileName;
+			GetModuleDisplayFilePath(pModule) :
+			GetModuleDisplayFileName(pModule);
 		g_pMainFrame->CopyToClipboard(lpsz);
 	}
 }

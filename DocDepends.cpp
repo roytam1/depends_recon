@@ -218,6 +218,42 @@ IMAGE_SECTION_HEADER* CDocDepends::FindSection(DWORD dwRVA)
 	return FindSectionStatic(this, dwRVA);
 }
 
+static LPCSTR GetModuleBaseName(LPCSTR lpszPath)
+{
+	if (!lpszPath)
+		return "";
+	LPCSTR pSlash = strrchr(lpszPath, '\\');
+	LPCSTR pSlash2 = strrchr(lpszPath, '/');
+	if (pSlash2 && (!pSlash || pSlash2 > pSlash))
+		pSlash = pSlash2;
+	return pSlash ? pSlash + 1 : lpszPath;
+}
+
+static char* CreateModuleDisplayName(LPCSTR lpszName,
+	LPCSTR lpszOriginalName)
+{
+	if (!lpszName)
+		lpszName = "";
+	if (!lpszOriginalName || !lpszOriginalName[0])
+	{
+		char* psz = new char[strlen(lpszName) + 1];
+		if (psz)
+			strcpy(psz, lpszName);
+		return psz;
+	}
+	char* psz = new char[strlen(lpszName) + strlen(lpszOriginalName) + 4];
+	if (psz)
+	{
+		strcpy(psz, lpszName);
+		strcat(psz, " (");
+		char* pszAlias = psz + strlen(psz);
+		strcpy(pszAlias, lpszOriginalName);
+		strupr(pszAlias);
+		strcat(pszAlias, ")");
+	}
+	return psz;
+}
+
 Module* CDocDepends::CreateModule(LPCSTR lpszFileName, int nDepth)
 {
 	CHAR szBuffer[0x4000];
@@ -236,6 +272,13 @@ Module* CDocDepends::CreateModule(LPCSTR lpszFileName, int nDepth)
 	}
 	if (pszFilePart < szBuffer)
 		pszFilePart = szBuffer;
+
+	LPCSTR lpszRequestedName = GetModuleBaseName(lpszFileName);
+	LPCSTR lpszResolvedName = GetModuleBaseName(szBuffer);
+	LPCSTR lpszOriginalName = NULL;
+	if (lpszRequestedName[0] &&
+		stricmp(lpszRequestedName, lpszResolvedName) != 0)
+		lpszOriginalName = lpszRequestedName;
 
 	Module* pModule = (Module*)new char[sizeof(Module)];
 	if (!pModule)
@@ -262,6 +305,10 @@ Module* CDocDepends::CreateModule(LPCSTR lpszFileName, int nDepth)
 	{
 		pModule->pData = pModule->pResolved->pData;
 	}
+	pModule->pszDisplayFileName = CreateModuleDisplayName(
+		pModule->pData->pszFileName, lpszOriginalName);
+	pModule->pszDisplayFilePath = CreateModuleDisplayName(
+		pModule->pData->szPath, lpszOriginalName);
 	return pModule;
 }
 
@@ -328,6 +375,10 @@ void CDocDepends::FreeModuleList(Module* pModule)
 			delete pData;
 		}
 	}
+	if (pModule->pszDisplayFileName)
+		delete[] pModule->pszDisplayFileName;
+	if (pModule->pszDisplayFilePath)
+		delete[] pModule->pszDisplayFilePath;
 	delete pModule;
 }
 
