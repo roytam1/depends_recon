@@ -114,6 +114,18 @@ typedef struct _IMAGE_IMPORT_DESCRIPTOR
 	DWORD FirstThunk;
 } IMAGE_IMPORT_DESCRIPTOR;
 
+typedef struct _DEPENDS_IMAGE_DELAY_IMPORT_DESCRIPTOR
+{
+	DWORD grAttrs;
+	DWORD rvaDLLName;
+	DWORD rvaHmod;
+	DWORD rvaIAT;
+	DWORD rvaINT;
+	DWORD rvaBoundIAT;
+	DWORD rvaUnloadIAT;
+	DWORD dwTimeStamp;
+} IMAGE_DELAY_IMPORT_DESCRIPTOR;
+
 typedef struct _IMAGE_EXPORT_DIRECTORY
 {
 	DWORD Characteristics;
@@ -134,6 +146,7 @@ typedef struct _IMAGE_EXPORT_DIRECTORY
 #define IMAGE_DIRECTORY_ENTRY_EXPORT 0
 #define IMAGE_DIRECTORY_ENTRY_IMPORT 1
 #define IMAGE_DIRECTORY_ENTRY_DEBUG 6
+#define IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT 13
 #endif
 
 struct Function;
@@ -195,6 +208,7 @@ struct Module
 	char* pszDisplayFilePath;
 	DWORD imageBaseHigh;
 	BOOL bPE64;
+	BOOL bDelayLoad;
 };
 
 inline LPCSTR GetModuleDisplayFileName(Module* pModule)
@@ -277,6 +291,9 @@ protected:
 	BOOL ReadOptionalHeader(Module* pModule);
 	BOOL ReadVersionInfo(Module* pModule);
 	BOOL ParseImports(Module* pModule);
+	BOOL ParseDelayImports(Module* pModule);
+	BOOL ParseImportThunks(Module* pChild, BYTE* pBase, DWORD dwThunkRVA,
+		DWORD dwAddressRVA);
 	BOOL ParseExports(Module* pModule);
 	BOOL ResolveImports(Module* pModule);
 	BOOL ReadDebugInfo(Module* pModule);

@@ -14,9 +14,12 @@ match the original program.
 
 - Recursively scans PE/COFF modules (`EXE`, `DLL`, `SYS`, `DRV`, `OCX`, `CPL`,
   `SCR`, `COM`) in both PE32 (32-bit) and PE32+ (64-bit) formats.
-- Parses PE headers, optional headers, sections, imports, exports, forwarders,
-  debug information, and version resources, including 64-bit import thunk
-  tables and 64-bit image bases.
+- Parses PE headers, optional headers, sections, imports, delay-loaded imports,
+  exports, forwarders, debug information, and version resources, including
+  64-bit import thunk tables and 64-bit image bases.
+- Displays delay-loaded DLLs and their imported functions alongside normal
+  dependencies; both RVA-based and older VA-based delay-import descriptors are
+  supported.
 - Displays dependencies as a tree and presents modules, imports, and exports in
   detailed list views with sorting, clipboard support, and property inspection.
 - Supports full-path display, expand-all, refresh, external viewer configuration,

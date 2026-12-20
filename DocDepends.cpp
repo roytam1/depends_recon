@@ -639,6 +639,74 @@ BOOL CDocDepends::ReadVersionInfo(Module* pModule)
 	return TRUE;
 }
 
+BOOL CDocDepends::ParseImportThunks(Module* pChild, BYTE* pBase,
+	DWORD dwThunkRVA, DWORD dwAddressRVA)
+{
+	if (!dwThunkRVA)
+		return TRUE;
+	BYTE* pThunk = pBase + dwThunkRVA;
+	BYTE* pIAT = dwAddressRVA ? pBase + dwAddressRVA : NULL;
+	Function* pLastFunc = NULL;
+	for (;;)
+	{
+		int ordinal = -1;
+		int hint = -1;
+		LPCSTR lpszName = "";
+		DWORD dwAddress = (DWORD)-1;
+		if (m_bPE64)
+		{
+			unsigned __int64 dwThunk = *(unsigned __int64*)pThunk;
+			if (!dwThunk)
+				break;
+			if ((DWORD)(dwThunk >> 32) & 0x80000000)
+			{
+				ordinal = (WORD)dwThunk;
+			}
+			else
+			{
+				DWORD dwRVA = (DWORD)dwThunk;
+				hint = *(WORD*)(pBase + dwRVA);
+				lpszName = (LPCSTR)(pBase + dwRVA + 2);
+			}
+			if (pIAT)
+				dwAddress = (DWORD)(*(unsigned __int64*)pIAT);
+		}
+		else
+		{
+			DWORD dwThunk = *(DWORD*)pThunk;
+			if (!dwThunk)
+				break;
+			if (dwThunk & 0x80000000)
+			{
+				ordinal = (WORD)dwThunk;
+			}
+			else
+			{
+				hint = *(WORD*)(pBase + dwThunk);
+				lpszName = (LPCSTR)(pBase + dwThunk + 2);
+			}
+			if (pIAT)
+				dwAddress = *(DWORD*)pIAT;
+		}
+		Function* pFunc = CreateFunction(ordinal, hint, lpszName,
+			dwAddress, NULL);
+		if (!pFunc)
+		{
+			m_bMemoryError = TRUE;
+			return FALSE;
+		}
+		if (pLastFunc)
+			pLastFunc->pNext = pFunc;
+		else
+			pChild->pImports = pFunc;
+		pLastFunc = pFunc;
+		pThunk += m_bPE64 ? 8 : 4;
+		if (pIAT)
+			pIAT += m_bPE64 ? 8 : 4;
+	}
+	return TRUE;
+}
+
 BOOL CDocDepends::ParseImports(Module* pModule)
 {
 	IMAGE_DATA_DIRECTORY* pImportDir = GetDataDirectory(
@@ -670,75 +738,88 @@ BOOL CDocDepends::ParseImports(Module* pModule)
 			pModule->pDependents = pChild;
 		pLastChild = pChild;
 
-		BYTE* pThunk;
-		BYTE* pIAT = NULL;
+		DWORD dwThunkRVA;
+		DWORD dwAddressRVA = 0;
 		if (pDesc->OriginalFirstThunk)
 		{
-			pThunk = pBase + pDesc->OriginalFirstThunk;
+			dwThunkRVA = pDesc->OriginalFirstThunk;
 			if (pDesc->TimeDateStamp)
-				pIAT = pBase + pDesc->FirstThunk;
+				dwAddressRVA = pDesc->FirstThunk;
 		}
 		else
 		{
-			pThunk = pBase + pDesc->FirstThunk;
+			dwThunkRVA = pDesc->FirstThunk;
 		}
-		Function* pLastFunc = NULL;
-		for (;;)
+		if (!ParseImportThunks(pChild, pBase, dwThunkRVA, dwAddressRVA))
+			return FALSE;
+		++pDesc;
+	}
+	return TRUE;
+}
+
+static DWORD GetDelayImportFieldRVA(DWORD dwValue, BOOL bRVA, DWORD dwImageBase)
+{
+	if (!dwValue)
+		return 0;
+	return bRVA ? dwValue : (dwValue - dwImageBase);
+}
+
+BOOL CDocDepends::ParseDelayImports(Module* pModule)
+{
+	IMAGE_DATA_DIRECTORY* pDelayDir = GetDataDirectory(
+		IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT);
+	if (!pDelayDir->Size)
+		return TRUE;
+	DWORD dwDirRVA = pDelayDir->VirtualAddress;
+	IMAGE_SECTION_HEADER* pSec = FindSection(dwDirRVA);
+	if (!pSec)
+	{
+		SetModuleError(pModule, "Could not find the section that owns the Delay Import Directory.");
+		return FALSE;
+	}
+	BYTE* pBase = (BYTE*)m_lpBase + pSec->PointerToRawData - pSec->VirtualAddress;
+	IMAGE_DELAY_IMPORT_DESCRIPTOR* pDesc =
+		(IMAGE_DELAY_IMPORT_DESCRIPTOR*)(pBase + dwDirRVA);
+	DWORD dwImageBase = m_bPE64 ?
+		(DWORD)((IMAGE_OPTIONAL_HEADER64*)m_pOptionalHeader)->ImageBase :
+		m_pOptionalHeader->ImageBase;
+	while (pDesc->grAttrs || pDesc->rvaDLLName || pDesc->rvaHmod ||
+		pDesc->rvaIAT || pDesc->rvaINT || pDesc->rvaBoundIAT ||
+		pDesc->rvaUnloadIAT || pDesc->dwTimeStamp)
+	{
+		BOOL bRVA = (pDesc->grAttrs & 0x1) != 0;
+		DWORD rvaDLLName = GetDelayImportFieldRVA(pDesc->rvaDLLName,
+			bRVA, dwImageBase);
+		DWORD rvaINT = GetDelayImportFieldRVA(pDesc->rvaINT, bRVA, dwImageBase);
+		DWORD rvaIAT = GetDelayImportFieldRVA(pDesc->rvaIAT, bRVA, dwImageBase);
+		DWORD rvaBoundIAT = GetDelayImportFieldRVA(pDesc->rvaBoundIAT,
+			bRVA, dwImageBase);
+		if (rvaDLLName)
 		{
-			int ordinal = -1;
-			int hint = -1;
-			LPCSTR lpszName = "";
-			DWORD dwAddress = (DWORD)-1;
-			if (m_bPE64)
-			{
-				unsigned __int64 dwThunk = *(unsigned __int64*)pThunk;
-				if (!dwThunk)
-					break;
-				if ((DWORD)(dwThunk >> 32) & 0x80000000)
-				{
-					ordinal = (WORD)dwThunk;
-				}
-				else
-				{
-					DWORD dwRVA = (DWORD)dwThunk;
-					hint = *(WORD*)(pBase + dwRVA);
-					lpszName = (LPCSTR)(pBase + dwRVA + 2);
-				}
-				if (pIAT)
-					dwAddress = (DWORD)(*(unsigned __int64*)pIAT);
-			}
-			else
-			{
-				DWORD dwThunk = *(DWORD*)pThunk;
-				if (!dwThunk)
-					break;
-				if (dwThunk & 0x80000000)
-				{
-					ordinal = (WORD)dwThunk;
-				}
-				else
-				{
-					hint = *(WORD*)(pBase + dwThunk);
-					lpszName = (LPCSTR)(pBase + dwThunk + 2);
-				}
-				if (pIAT)
-					dwAddress = *(DWORD*)pIAT;
-			}
-			Function* pFunc = CreateFunction(ordinal, hint, lpszName,
-				dwAddress, NULL);
-			if (!pFunc)
+			Module* pChild = CreateModule((LPCSTR)(pBase + rvaDLLName),
+				pModule->depth + 1);
+			if (!pChild)
 			{
 				m_bMemoryError = TRUE;
 				return FALSE;
 			}
-			if (pLastFunc)
-				pLastFunc->pNext = pFunc;
+			pChild->bDelayLoad = TRUE;
+			if (pModule->pDependents)
+			{
+				Module* p = pModule->pDependents;
+				while (p->pNext)
+					p = p->pNext;
+				p->pNext = pChild;
+			}
 			else
-				pChild->pImports = pFunc;
-			pLastFunc = pFunc;
-			pThunk += m_bPE64 ? 8 : 4;
-			if (pIAT)
-				pIAT += m_bPE64 ? 8 : 4;
+			{
+				pModule->pDependents = pChild;
+			}
+			DWORD dwThunkRVA = rvaINT ? rvaINT : rvaIAT;
+			DWORD dwAddressRVA = (pDesc->dwTimeStamp && rvaBoundIAT) ?
+				rvaBoundIAT : 0;
+			if (!ParseImportThunks(pChild, pBase, dwThunkRVA, dwAddressRVA))
+				return FALSE;
 		}
 		++pDesc;
 	}
@@ -1046,6 +1127,7 @@ BOOL CDocDepends::ProcessModule(Module* pModule)
 			__try
 			{
 				if (!ParseImports(pModule) ||
+					!ParseDelayImports(pModule) ||
 					!ParseExports(pModule) ||
 					!ReadDebugInfo(pModule))
 					bResult = FALSE;
