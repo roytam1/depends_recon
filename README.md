@@ -23,7 +23,10 @@ match the original program.
 - Displays dependencies as a tree and presents modules, imports, and exports in
   detailed list views with sorting, clipboard support, and property inspection.
 - Supports full-path display, expand-all, refresh, external viewer configuration,
-  and shell file-type registration.
+  and opt-in shell file-type registration. The **View > Shell Integration
+  (View Dependencies)** checkable item is unchecked by default, and the
+  `View Dependencies` registry entries are not modified at startup or unless
+  that item is checked.
 - Includes compatibility work for Windows NT 3.50:
   - Optional APIs (`GetProcessVersion`, `SHGetFileInfoA`, `ShellExecuteExA`,
     and WOW64 APIs such as `IsWow64Process`, `GetSystemWow64DirectoryA`, and

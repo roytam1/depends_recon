@@ -32,6 +32,7 @@
 #define ID_EXTERNAL_VIEWER              32784
 #define ID_VIEWER_CONFIGURE             32785
 #define ID_PROPERTIES                   32786
+#define ID_VIEW_SHELL_INTEGRATION       32787
 
 // Next default values for new objects
 //
@@ -41,6 +42,6 @@
 #define _APS_NEXT_RESOURCE_VALUE        164
 #define _APS_NEXT_CONTROL_VALUE         1104
 #define _APS_NEXT_SYMED_VALUE           101
-#define _APS_NEXT_COMMAND_VALUE         32787
+#define _APS_NEXT_COMMAND_VALUE         32788
 #endif
 #endif

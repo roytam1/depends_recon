@@ -26,6 +26,8 @@ BEGIN_MESSAGE_MAP(CDependsApp, CWinApp)
 	ON_COMMAND(ID_FILE_OPEN, OnFileOpen)
 	ON_COMMAND(ID_VIEWER_CONFIGURE, OnConfigureExternalViewer)
 	ON_COMMAND(ID_APP_ABOUT, OnAppAbout)
+	ON_COMMAND(ID_VIEW_SHELL_INTEGRATION, OnShellIntegration)
+	ON_UPDATE_COMMAND_UI(ID_VIEW_SHELL_INTEGRATION, OnUpdateShellIntegration)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 
@@ -36,6 +38,7 @@ CDependsApp::CDependsApp()
 {
 	m_pDlgViewer = NULL;
 	m_pDocDepends = NULL;
+	m_bShellIntegration = FALSE;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -50,6 +53,8 @@ static LONG SetRegValue(LPCSTR lpSubKey, LPCSTR lpData)
 
 BOOL CDependsApp::RegisterShellFileTypesEx()
 {
+	if (!m_bShellIntegration)
+		return FALSE;
 	static const char* apszExt[] = {
 		"exe", "dll", "sys", "drv", "ocx", "cpl", "scr", "com"
 	};
@@ -124,7 +129,6 @@ BOOL CDependsApp::InitInstance()
 
 	m_pMainWnd->DragAcceptFiles();
 	EnableShellOpen();
-	RegisterShellFileTypesEx();
 
 	CCommandLineInfo cmdInfo;
 	ParseCommandLine(cmdInfo);
@@ -442,4 +446,16 @@ void CDependsApp::OnAppAbout()
 {
 	CDlgAbout dlg;
 	dlg.DoModal();
+}
+
+void CDependsApp::OnUpdateShellIntegration(CCmdUI* pCmdUI)
+{
+	pCmdUI->SetCheck(m_bShellIntegration ? 1 : 0);
+}
+
+void CDependsApp::OnShellIntegration()
+{
+	m_bShellIntegration = !m_bShellIntegration;
+	if (m_bShellIntegration)
+		RegisterShellFileTypesEx();
 }

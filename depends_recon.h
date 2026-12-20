@@ -36,6 +36,7 @@ public:
 	CImageList m_imlStates;
 	CDlgViewer* m_pDlgViewer;
 	CDocDepends* m_pDocDepends;
+	BOOL m_bShellIntegration;
 
 	BOOL RegisterShellFileTypesEx();
 
@@ -43,6 +44,8 @@ public:
 	afx_msg void OnFileOpen();
 	afx_msg void OnConfigureExternalViewer();
 	afx_msg void OnAppAbout();
+	afx_msg void OnShellIntegration();
+	afx_msg void OnUpdateShellIntegration(CCmdUI* pCmdUI);
 		// NOTE - the ClassWizard will add and remove member functions here.
 		//    DO NOT EDIT what you see in these blocks of generated code !
 	//}}AFX_MSG
