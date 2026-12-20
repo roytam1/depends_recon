@@ -47,6 +47,7 @@ public:
 	int MeasureAttributes(Module* pModule);
 	void DrawAttributes(Module* pModule, CDC* pDC, LPRECT lpRect);
 	const char* FormatMachine(Module* pModule);
+	static const char* FormatMachineName(DWORD dwMachine);
 	int MeasureMachine(Module* pModule);
 	void DrawMachine(Module* pModule, CDC* pDC, LPRECT lpRect);
 	const char* FormatSubsystem(Module* pModule);

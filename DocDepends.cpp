@@ -100,6 +100,8 @@ BOOL CDocDepends::OnOpenDocument(LPCTSTR lpszPathName)
 		ProcessModule(m_pRootModule);
 	else
 		m_bMemoryError = TRUE;
+	if (!m_bMemoryError && m_pRootModule)
+		PrepareTreeDisplayNames();
 
 	if (m_bMemoryError)
 	{
@@ -414,6 +416,66 @@ Module* CDocDepends::CreateModule(LPCSTR lpszFileName, int nDepth)
 	pModule->pszDisplayFilePath = CreateModuleDisplayName(
 		pModule->pData->szPath, lpszOriginalName);
 	return pModule;
+}
+
+static char* BuildTreeDisplayName(LPCSTR lpszBase, LPCSTR lpszArchitecture,
+	BOOL bDelayLoad)
+{
+	if (!lpszBase)
+		lpszBase = "";
+	CString str(lpszBase);
+	if (lpszArchitecture && lpszArchitecture[0])
+	{
+		str += " (";
+		str += lpszArchitecture;
+		str += ")";
+	}
+	if (bDelayLoad)
+		str += " (DELAY LOAD)";
+	char* psz = new char[str.GetLength() + 1];
+	if (psz)
+		strcpy(psz, (LPCSTR)str);
+	return psz;
+}
+
+void CDocDepends::PrepareModuleTreeNames(Module* pModule, DWORD dwRootMachine)
+{
+	if (!pModule)
+		return;
+	LPCSTR lpszArch = NULL;
+	if (pModule == m_pRootModule ||
+		(pModule->pData->machine != 0 &&
+		 pModule->pData->machine != dwRootMachine))
+	{
+		lpszArch = CListViewModules::FormatMachineName(pModule->pData->machine);
+	}
+	if (lpszArch || pModule->bDelayLoad)
+	{
+		char* pszName = BuildTreeDisplayName(
+			GetModuleDisplayFileName(pModule), lpszArch, pModule->bDelayLoad);
+		char* pszPath = BuildTreeDisplayName(
+			GetModuleDisplayFilePath(pModule), lpszArch, pModule->bDelayLoad);
+		if (pszName)
+		{
+			if (pModule->pszDisplayFileName)
+				delete[] pModule->pszDisplayFileName;
+			pModule->pszDisplayFileName = pszName;
+		}
+		if (pszPath)
+		{
+			if (pModule->pszDisplayFilePath)
+				delete[] pModule->pszDisplayFilePath;
+			pModule->pszDisplayFilePath = pszPath;
+		}
+	}
+	for (Module* p = pModule->pDependents; p; p = p->pNext)
+		PrepareModuleTreeNames(p, dwRootMachine);
+}
+
+void CDocDepends::PrepareTreeDisplayNames()
+{
+	if (m_pRootModule)
+		PrepareModuleTreeNames(m_pRootModule, m_pRootModule->pData->machine);
 }
 
 Function* CDocDepends::CreateFunction(int ordinal, int hint, LPCSTR lpszName,

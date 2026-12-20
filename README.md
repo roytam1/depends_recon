@@ -19,7 +19,10 @@ match the original program.
   64-bit import thunk tables and 64-bit image bases.
 - Displays delay-loaded DLLs and their imported functions alongside normal
   dependencies; both RVA-based and older VA-based delay-import descriptors are
-  supported.
+  supported. Tree entries are marked with `(DELAY LOAD)` for delay-loaded
+  modules.
+- The tree view appends the root module's architecture and highlights any
+  dependency whose architecture differs from the root.
 - Displays dependencies as a tree and presents modules, imports, and exports in
   detailed list views with sorting, clipboard support, and property inspection.
 - Supports full-path display, expand-all, refresh, external viewer configuration,

@@ -259,6 +259,8 @@ public:
 	Module* GetCurrentModule() const { return m_pCurrentModule; }
 	BOOL GetViewFullPath() const { return m_bViewFullPath; }
 
+	void PrepareTreeDisplayNames();
+
 	Module* CreateModule(LPCSTR lpszFileName, int nDepth);
 	Function* CreateFunction(int ordinal, int hint, LPCSTR lpszName, DWORD address, LPCSTR lpszForwarder);
 	void FreeModuleList(Module* pModule);
@@ -297,6 +299,7 @@ protected:
 	BOOL ParseExports(Module* pModule);
 	BOOL ResolveImports(Module* pModule);
 	BOOL ReadDebugInfo(Module* pModule);
+	void PrepareModuleTreeNames(Module* pModule, DWORD dwRootMachine);
 	IMAGE_SECTION_HEADER* FindSection(DWORD dwRVA);
 	IMAGE_DATA_DIRECTORY* GetDataDirectory(int nIndex);
 	static DWORD ConvertTime(FILETIME* lpFileTime);

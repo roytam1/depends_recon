@@ -256,9 +256,9 @@ char* CListViewModules::FormatAttributes(Module* pModule, char* szDest)
 	return szDest;
 }
 
-const char* CListViewModules::FormatMachine(Module* pModule)
+const char* CListViewModules::FormatMachineName(DWORD dwMachine)
 {
-	switch (pModule->pData->machine)
+	switch (dwMachine)
 	{
 	case 0x14C: return "Intel x86";
 	case 0x162: return "MIPS R3000";
@@ -274,6 +274,11 @@ const char* CListViewModules::FormatMachine(Module* pModule)
 	case 0xAA64: return "ARM64";
 	default: return "Unknown";
 	}
+}
+
+const char* CListViewModules::FormatMachine(Module* pModule)
+{
+	return FormatMachineName(pModule->pData->machine);
 }
 
 const char* CListViewModules::FormatSubsystem(Module* pModule)
